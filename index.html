@@ -1,0 +1,2172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RUHANIYAT · Showdown</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Crimson+Pro:ital,wght@0,300;0,400;1,300;1,400&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blood:#8b0000;--blood-b:#c0392b;--blood-glow:rgba(139,0,0,.4);
+  --gold:#c9a84c;--gold-d:#a07830;
+  --smoke:#12100d;--ash:#1e1810;
+  --sand:#d4b896;--sand-d:#8c7a60;
+  --text:#e8ddd0;--dim:#6e5e4a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow-x:hidden}
+body{background:var(--smoke);color:var(--text);font-family:'Crimson Pro',serif;font-size:16px;
+  background-image:radial-gradient(ellipse 80% 40% at 50% 0%,rgba(139,0,0,.1),transparent 100%);}
+.screen{display:none;min-height:100vh;flex-direction:column}
+.screen.active{display:flex}
+
+/* SHARED */
+.btn{font-family:'Cinzel',serif;font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;background:transparent;
+  border:1px solid var(--gold-d);color:var(--gold);padding:12px 28px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.btn::before{content:'';position:absolute;inset:0;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:.2s;z-index:-1}
+.btn:hover{color:var(--smoke)}.btn:hover::before{transform:scaleX(1)}
+.btn:disabled{opacity:.35;cursor:not-allowed;pointer-events:none}
+.btn-sm{padding:8px 18px;font-size:.6rem}
+.btn-blood{border-color:var(--blood);color:var(--blood-b)}.btn-blood::before{background:var(--blood)}.btn-blood:hover{color:#fff}
+.divider{width:160px;height:1px;background:linear-gradient(90deg,transparent,var(--gold-d),transparent);margin:16px auto}
+::-webkit-scrollbar{width:3px;height:3px}::-webkit-scrollbar-thumb{background:var(--gold-d)}
+
+/* ══ LOBBY ══ */
+#s-lobby{align-items:center;justify-content:center;text-align:center;padding:40px 20px}
+.ar-title{font-family:'Cinzel',serif;font-size:clamp(2rem,6vw,4.2rem);font-weight:900;color:var(--gold);
+  text-shadow:0 0 40px rgba(201,168,76,.5);letter-spacing:.3em;margin-bottom:4px}
+.ar-sub{font-size:clamp(1rem,2.5vw,1.6rem);color:var(--sand-d);letter-spacing:.5em;font-family:serif;margin-bottom:4px}
+.lby-note{font-size:.66rem;letter-spacing:.34em;color:var(--dim);margin-bottom:32px}
+.lby-cards{display:flex;gap:16px;margin:22px 0;flex-wrap:wrap;justify-content:center}
+.lby-card{border:1px solid rgba(201,168,76,.14);background:rgba(42,32,24,.4);padding:24px 26px;
+  width:200px;cursor:pointer;transition:all .2s}
+.lby-card:hover{border-color:var(--gold-d);background:rgba(201,168,76,.07);transform:translateY(-3px)}
+.lby-icon{font-size:2rem;margin-bottom:8px}
+.lby-title{font-family:'Cinzel',serif;font-size:.74rem;letter-spacing:.18em;color:var(--gold);margin-bottom:6px}
+.lby-desc{font-size:.78rem;color:var(--dim);line-height:1.5}
+.lby-join{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.lby-input{font-family:'Courier Prime',monospace;font-size:1.1rem;letter-spacing:.25em;
+  background:rgba(42,32,24,.6);border:1px solid rgba(201,168,76,.2);color:var(--gold);
+  padding:10px 16px;width:170px;text-transform:uppercase;outline:none;text-align:center}
+.lby-input:focus{border-color:var(--gold-d)}
+.lby-input::placeholder{color:var(--dim);font-size:.7rem;letter-spacing:.16em}
+.room-box{border:1px solid var(--gold-d);background:rgba(201,168,76,.05);padding:18px 28px;margin:18px 0;display:inline-block}
+.room-lbl{font-size:.56rem;letter-spacing:.36em;color:var(--dim);display:block;margin-bottom:6px}
+.room-val{font-family:'Courier Prime',monospace;font-size:2rem;color:var(--gold);letter-spacing:.3em}
+.st-bar{font-size:.75rem;color:var(--dim);font-style:italic;margin:10px 0;min-height:20px}
+.st-bar.ok{color:#5cb85c}.st-bar.err{color:var(--blood-b)}.st-bar.wait{color:var(--gold)}
+.lby-lore{font-style:italic;color:var(--sand-d);font-size:.84rem;max-width:400px;margin:24px auto 0;
+  border-left:1px solid var(--blood);padding-left:16px;text-align:left;line-height:1.6}
+
+/* ══ DRAFT ══ */
+#s-draft{padding:0}
+.d-hdr{padding:12px 22px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid rgba(201,168,76,.08);background:rgba(18,16,13,.96);
+  position:sticky;top:0;z-index:10}
+.d-hdr-title{font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.36em;color:var(--gold-d)}
+.d-hdr-st{font-style:italic;font-size:.78rem;color:var(--dim)}
+.d-layout{display:grid;grid-template-columns:1fr 1fr;flex:1}
+.d-panel{padding:18px 15px;border-right:1px solid rgba(201,168,76,.07)}
+.d-panel:last-child{border-right:none}
+.d-panel-lbl{font-family:'Cinzel',serif;font-size:.54rem;letter-spacing:.36em;color:var(--dim);margin-bottom:3px}
+.d-panel-name{font-family:'Cinzel',serif;font-size:1rem;color:var(--gold);margin-bottom:12px}
+.d-slots{display:flex;gap:7px;margin-bottom:14px;flex-wrap:wrap}
+.d-slot{width:84px;height:84px;border:1px solid rgba(201,168,76,.13);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;background:rgba(30,24,16,.4);
+  font-size:.5rem;letter-spacing:.13em;color:var(--dim);text-transform:uppercase;text-align:center;
+  padding:5px;transition:all .2s}
+.d-slot.filled{border-color:var(--gold-d);background:rgba(201,168,76,.06)}
+.d-slot .si{font-size:1.4rem;margin-bottom:3px}
+.d-slot .sn{font-family:'Cinzel',serif;font-size:.5rem;color:var(--gold);line-height:1.2}
+.roster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(114px,1fr));gap:6px}
+.j-card{border:1px solid rgba(201,168,76,.1);background:rgba(30,24,16,.5);padding:9px;cursor:pointer;transition:all .2s}
+.j-card:hover{border-color:var(--gold-d);background:rgba(201,168,76,.06);transform:translateY(-2px)}
+.j-card.selected{border-color:var(--gold);background:rgba(201,168,76,.1)}
+.j-card.disabled{opacity:.28;cursor:not-allowed;pointer-events:none}
+.j-icon{font-size:1.5rem;margin-bottom:4px}
+.j-name{font-family:'Cinzel',serif;font-size:.58rem;color:var(--gold);letter-spacing:.06em;margin-bottom:2px}
+.j-type{font-size:.52rem;color:var(--dim);margin-bottom:4px;line-height:1.3}
+.m-stats{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.m-stat{font-family:'Courier Prime',monospace;font-size:.48rem;color:var(--sand-d)}
+.m-stat span{color:var(--sand)}
+
+/* ══ BATTLE ══ */
+#s-battle{background:var(--smoke)}
+.b-hdr{display:flex;align-items:center;justify-content:space-between;padding:11px 18px;
+  border-bottom:1px solid rgba(201,168,76,.07);background:rgba(18,16,13,.96)}
+.b-era{font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.34em;color:var(--dim)}
+.t-box{text-align:center}
+.t-num{font-family:'Cinzel',serif;font-size:.54rem;letter-spacing:.26em;color:var(--dim);display:block}
+.t-who{font-family:'Cinzel',serif;font-size:.74rem;color:var(--gold);letter-spacing:.08em}
+.conn-dot{font-family:'Courier Prime',monospace;font-size:.56rem;color:#5cb85c}
+
+.battlefield{display:grid;grid-template-columns:1fr 56px 1fr;padding:14px 12px;align-items:start}
+.s-side{display:flex;flex-direction:column;gap:10px}
+
+/* Blood */
+.bl-wrap{margin-bottom:1px}
+.bl-label{display:flex;justify-content:space-between;font-family:'Cinzel',serif;
+  font-size:.54rem;letter-spacing:.18em;color:var(--blood-b);margin-bottom:3px}
+.bl-track{height:6px;background:rgba(139,0,0,.1);border:1px solid rgba(139,0,0,.2);overflow:hidden}
+.bl-fill{height:100%;background:linear-gradient(90deg,var(--blood),var(--blood-b));
+  box-shadow:0 0 7px var(--blood-glow);transition:width .45s ease}
+
+/* Active card */
+.ac-card{border:1px solid rgba(201,168,76,.17);background:rgba(30,24,16,.55);padding:11px;position:relative}
+.ac-tag{position:absolute;top:6px;right:7px;font-family:'Cinzel',serif;font-size:.42rem;letter-spacing:.24em;color:var(--gold-d)}
+.sp-icon{font-size:2.3rem;display:block;margin-bottom:4px}
+.sp-name{font-family:'Cinzel',serif;font-size:.82rem;color:var(--gold);letter-spacing:.06em;margin-bottom:2px}
+.sp-type{font-size:.56rem;color:var(--dim);margin-bottom:7px}
+.hp-label{display:flex;justify-content:space-between;font-family:'Courier Prime',monospace;font-size:.54rem;color:var(--sand-d);margin-bottom:3px}
+.hp-track{height:5px;background:rgba(30,24,16,.8);border:1px solid rgba(201,168,76,.1);overflow:hidden}
+.hp-fill{height:100%;background:linear-gradient(90deg,#1a5c1a,#4caf50);transition:width .38s ease}
+.hp-fill.mid{background:linear-gradient(90deg,#7a6a1a,#c8a82a)}
+.hp-fill.low{background:linear-gradient(90deg,#7a1a1a,#c0392b)}
+
+/* 8-stat grid 4×2 */
+.stat8{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-top:7px}
+.sc{background:rgba(18,16,13,.55);padding:4px 5px;text-align:center}
+.sc-l{font-size:.41rem;color:var(--dim);letter-spacing:.09em;display:block;text-transform:uppercase}
+.sc-v{font-family:'Courier Prime',monospace;font-size:.68rem;color:var(--sand)}
+.sc.hi .sc-v{color:var(--gold)}
+
+/* Badges */
+.badges{display:flex;gap:3px;flex-wrap:wrap;margin-top:5px;min-height:14px}
+.badge{font-family:'Courier Prime',monospace;font-size:.43rem;padding:2px 4px;border:1px solid;letter-spacing:.07em}
+.b-burn{color:var(--blood-b);border-color:var(--blood-b);background:rgba(192,57,43,.08)}
+.b-bound{color:#2dd4bf;border-color:#2dd4bf;background:rgba(45,212,191,.08)}
+.b-fear{color:#7c3aed;border-color:#7c3aed;background:rgba(124,58,237,.08)}
+.b-cursed{color:#d97706;border-color:#d97706;background:rgba(217,119,6,.08)}
+.b-hunger{color:#f97316;border-color:#f97316;background:rgba(249,115,22,.08)}
+.b-cold{color:#38bdf8;border-color:#38bdf8;background:rgba(56,189,248,.08)}
+.b-absorb{color:#a3e635;border-color:#a3e635;background:rgba(163,230,53,.08)}
+
+/* Bench */
+.bench-lbl{font-family:'Cinzel',serif;font-size:.48rem;letter-spacing:.26em;color:var(--dim);margin-bottom:4px}
+.bench-row{display:flex;gap:5px}
+.bn-card{flex:1;border:1px solid rgba(201,168,76,.07);background:rgba(18,16,13,.4);
+  padding:7px 5px;text-align:center;cursor:pointer;transition:all .18s}
+.bn-card:hover:not(.dead){border-color:var(--gold-d);background:rgba(201,168,76,.05)}
+.bn-card.dead{opacity:.22;cursor:not-allowed}
+.bn-icon{font-size:1.1rem;display:block;margin-bottom:2px}
+.bn-name{font-family:'Cinzel',serif;font-size:.46rem;color:var(--gold-d)}
+.bn-hp{font-family:'Courier Prime',monospace;font-size:.46rem;color:var(--dim)}
+
+/* VS */
+.vs-col{display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:50px;gap:5px}
+.vs-line{width:1px;height:48px;background:linear-gradient(180deg,transparent,var(--blood-b),transparent)}
+.vs-txt{font-family:'Cinzel',serif;font-size:.95rem;color:var(--blood);text-shadow:0 0 12px var(--blood-glow);letter-spacing:.3em}
+
+/* Move panel */
+.mv-wrap{position:relative}
+.mv-panel{border-top:1px solid rgba(201,168,76,.07);background:rgba(18,16,13,.86);padding:12px 15px}
+.mv-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mv-title{font-family:'Cinzel',serif;font-size:.56rem;letter-spacing:.24em;color:var(--dim)}
+.swap-btn{font-family:'Cinzel',serif;font-size:.52rem;letter-spacing:.16em;background:transparent;
+  border:1px solid rgba(201,168,76,.15);color:var(--dim);padding:6px 12px;cursor:pointer;transition:all .18s}
+.swap-btn:hover{border-color:var(--gold-d);color:var(--gold)}
+.swap-btn:disabled{opacity:.3;cursor:not-allowed}
+.mv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mv-btn{border:1px solid rgba(201,168,76,.1);background:rgba(30,24,16,.5);
+  padding:8px 7px;cursor:pointer;transition:all .16s;text-align:left;position:relative;overflow:hidden}
+.mv-btn:hover:not(:disabled){border-color:var(--gold-d);background:rgba(201,168,76,.07)}
+.mv-btn:disabled{opacity:.32;cursor:not-allowed}
+.mv-btn.offensive{border-left:2px solid var(--blood-b)}
+.mv-btn.binding{border-left:2px solid #7c3aed}
+.mv-btn.ritual{border-left:2px solid #0d9488}
+.mv-btn.curse{border-left:2px solid #d97706}
+.mv-btn.defensive{border-left:2px solid #38bdf8}
+.mv-name{font-family:'Cinzel',serif;font-size:.56rem;color:var(--gold);letter-spacing:.04em;display:block;margin-bottom:2px}
+.mv-tag{font-size:.46rem;color:var(--dim);display:block;margin-bottom:2px}
+.mv-cost{font-family:'Courier Prime',monospace;font-size:.54rem;color:var(--blood-b)}
+.mv-pwr{font-family:'Courier Prime',monospace;font-size:.5rem;color:var(--sand-d);position:absolute;bottom:5px;right:6px}
+.wait-overlay{position:absolute;inset:0;background:rgba(18,16,13,.74);display:none;align-items:center;justify-content:center;
+  font-family:'Cinzel',serif;font-size:.64rem;letter-spacing:.24em;color:var(--dim);z-index:5}
+.wait-overlay.on{display:flex}
+
+/* Log */
+.b-log{border-top:1px solid rgba(201,168,76,.06);background:rgba(18,16,13,.65);
+  padding:8px 15px;height:100px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.le{font-family:'Courier Prime',monospace;font-size:.6rem;color:var(--dim);line-height:1.35;animation:fi .28s ease}
+.le.dmg{color:var(--blood-b)}.le.blood{color:#c0392b}.le.heal{color:#5cb85c}.le.sys{color:var(--gold-d)}.le.rng{color:var(--sand-d);font-style:italic}
+@keyframes fi{from{opacity:0;transform:translateY(3px)}to{opacity:1}}
+
+/* RNG */
+.rng-ov{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:rgba(18,16,13,.97);border:1px solid var(--gold-d);
+  padding:24px 44px;text-align:center;z-index:200;display:none}
+.rng-ov.show{display:block;animation:ri .16s ease}
+@keyframes ri{from{transform:translate(-50%,-50%) scale(.85);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+.rng-n{font-family:'Courier Prime',monospace;font-size:2.6rem;color:var(--gold);text-shadow:0 0 16px rgba(201,168,76,.5)}
+.rng-l{font-family:'Cinzel',serif;font-size:.5rem;letter-spacing:.26em;color:var(--dim);margin-top:4px}
+
+/* Damage flash */
+.d-flash{position:fixed;pointer-events:none;font-family:'Courier Prime',monospace;font-size:1.7rem;font-weight:700;
+  color:var(--blood-b);text-shadow:0 0 16px var(--blood-glow);animation:fu 1.1s ease forwards;z-index:300}
+@keyframes fu{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-65px)}}
+
+/* Swap overlay */
+.sw-ov{position:fixed;inset:0;background:rgba(18,16,13,.93);display:none;align-items:center;justify-content:center;z-index:100}
+.sw-ov.open{display:flex}
+.sw-box{border:1px solid var(--gold-d);background:var(--ash);padding:24px;max-width:340px;width:90%}
+.sw-title{font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.24em;color:var(--gold);margin-bottom:12px}
+.sw-choice{border:1px solid rgba(201,168,76,.1);padding:10px;margin-bottom:6px;cursor:pointer;
+  display:flex;align-items:center;gap:9px;transition:all .18s;background:rgba(30,24,16,.3)}
+.sw-choice:hover:not(.dead){border-color:var(--gold-d);background:rgba(201,168,76,.07)}
+.sw-choice.dead{opacity:.22;cursor:not-allowed}
+.sw-ci{font-size:1.4rem}
+.sw-cn{font-family:'Cinzel',serif;font-size:.68rem;color:var(--gold)}
+.sw-ch{font-family:'Courier Prime',monospace;font-size:.56rem;color:var(--dim)}
+
+/* Hotseat overlay between turns */
+.hs-overlay{position:fixed;inset:0;background:rgba(18,16,13,.97);display:none;
+  align-items:center;justify-content:center;z-index:150;flex-direction:column;gap:20px}
+.hs-overlay.on{display:flex}
+.hs-title{font-family:'Cinzel',serif;font-size:1.4rem;color:var(--gold);letter-spacing:.2em;text-align:center}
+.hs-sub{color:var(--sand-d);font-style:italic;font-size:1rem;text-align:center}
+
+/* Victory */
+#s-vic{align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 50%,rgba(139,0,0,.22),transparent 70%)}
+.vic-wrap{text-align:center;padding:40px 22px}
+.vic-title{font-family:'Cinzel',serif;font-size:clamp(1.5rem,5vw,2.8rem);color:var(--gold);
+  text-shadow:0 0 36px rgba(201,168,76,.5);letter-spacing:.3em;margin-bottom:8px}
+.vic-sub{color:var(--sand-d);font-style:italic;font-size:1rem;margin-bottom:22px}
+.vic-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:360px;margin:0 auto 24px}
+.vs-s{border:1px solid rgba(201,168,76,.15);background:rgba(30,24,16,.4);padding:10px}
+.vs-sl{font-size:.54rem;letter-spacing:.24em;color:var(--dim);display:block;margin-bottom:3px}
+.vs-sv{font-family:'Courier Prime',monospace;font-size:1.1rem;color:var(--gold)}
+
+@media(max-width:640px){
+  .d-layout{grid-template-columns:1fr}
+  .battlefield{grid-template-columns:1fr}
+  .vs-col{display:none}
+  .mv-grid{grid-template-columns:1fr 1fr}
+}
+
+/* ── NAME INPUT on lobby ── */
+.name-input-wrap{margin:18px 0 0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.name-input-label{font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.36em;color:var(--dim)}
+.name-input{font-family:'Crimson Pro',serif;font-size:1rem;background:rgba(42,32,24,.6);
+  border:1px solid rgba(201,168,76,.2);color:var(--text);padding:9px 16px;width:220px;
+  outline:none;text-align:center;letter-spacing:.05em}
+.name-input:focus{border-color:var(--gold-d)}
+.name-input::placeholder{color:var(--dim);font-size:.85rem}
+
+/* ── MUSIC button ── */
+.music-btn{
+  position:fixed;bottom:16px;right:16px;z-index:500;
+  font-family:'Cinzel',serif;font-size:.54rem;letter-spacing:.18em;
+  background:rgba(18,16,13,.85);border:1px solid rgba(201,168,76,.25);
+  color:var(--gold-d);padding:8px 14px;cursor:pointer;transition:all .2s;
+  backdrop-filter:blur(4px);
+}
+.music-btn:hover{border-color:var(--gold-d);color:var(--gold)}
+
+/* ── ABOUT overlay ── */
+.about-btn{
+  position:fixed;bottom:16px;left:16px;z-index:500;
+  font-family:'Cinzel',serif;font-size:.54rem;letter-spacing:.18em;
+  background:rgba(18,16,13,.85);border:1px solid rgba(201,168,76,.25);
+  color:var(--gold-d);padding:8px 14px;cursor:pointer;transition:all .2s;
+  backdrop-filter:blur(4px);
+}
+.about-btn:hover{border-color:var(--gold-d);color:var(--gold)}
+
+.about-ov{position:fixed;inset:0;background:rgba(12,10,9,.96);
+  display:none;z-index:400;flex-direction:column;overflow-y:auto}
+.about-ov.open{display:flex}
+.about-inner{max-width:900px;margin:0 auto;padding:40px 24px 80px;width:100%}
+.about-title{font-family:'Cinzel',serif;font-size:1.6rem;color:var(--gold);
+  letter-spacing:.25em;margin-bottom:6px;text-shadow:0 0 30px rgba(201,168,76,.4)}
+.about-ar{font-family:serif;font-size:1.1rem;color:var(--sand-d);letter-spacing:.4em;margin-bottom:24px}
+.about-section{margin-bottom:32px}
+.about-section-title{font-family:'Cinzel',serif;font-size:.7rem;letter-spacing:.35em;
+  color:var(--gold-d);margin-bottom:14px;padding-bottom:6px;
+  border-bottom:1px solid rgba(201,168,76,.15)}
+.about-spirit{
+  border:1px solid rgba(201,168,76,.1);background:rgba(30,24,16,.5);
+  padding:14px 16px;margin-bottom:10px;
+}
+.about-spirit-hdr{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.about-spirit-icon{font-size:1.8rem}
+.about-spirit-name{font-family:'Cinzel',serif;font-size:.9rem;color:var(--gold)}
+.about-spirit-type{font-size:.72rem;color:var(--dim)}
+.about-spirit-stats{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:3px;
+  margin-bottom:10px;font-family:'Courier Prime',monospace;font-size:.6rem;color:var(--sand-d);
+}
+.about-stat{background:rgba(18,16,13,.5);padding:4px 6px}
+.about-stat span{color:var(--sand)}
+.about-moves-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px}
+.about-move{
+  border:1px solid rgba(201,168,76,.08);background:rgba(18,16,13,.4);
+  padding:9px 10px;position:relative;
+}
+.about-move.offensive{border-left:2px solid var(--blood-b)}
+.about-move.binding{border-left:2px solid #7c3aed}
+.about-move.ritual{border-left:2px solid #0d9488}
+.about-move.curse{border-left:2px solid #d97706}
+.about-move.defensive{border-left:2px solid #38bdf8}
+.about-move-name{font-family:'Cinzel',serif;font-size:.65rem;color:var(--gold);margin-bottom:3px}
+.about-move-aff{font-size:.56rem;color:var(--dim);margin-bottom:4px}
+.about-move-desc{font-size:.7rem;color:var(--sand-d);line-height:1.4;margin-bottom:4px}
+.about-move-meta{font-family:'Courier Prime',monospace;font-size:.58rem;
+  display:flex;gap:10px;color:var(--dim)}
+.about-move-meta .dmg{color:var(--blood-b)}
+.about-move-meta .cost{color:#c0392b}
+.about-close{
+  position:fixed;top:16px;right:20px;z-index:410;
+  font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.24em;
+  background:transparent;border:1px solid rgba(201,168,76,.2);
+  color:var(--gold-d);padding:8px 16px;cursor:pointer;
+}
+.about-close:hover{border-color:var(--gold-d);color:var(--gold)}
+
+/* ── MOVE LOCKED indicator ── */
+.mv-btn.locked-in{
+  border-color:rgba(201,168,76,.35)!important;
+  background:rgba(201,168,76,.06)!important;
+  opacity:.75;
+}
+.mv-btn.locked-in::after{
+  content:'✓ CHOSEN';
+  position:absolute;top:4px;right:6px;
+  font-family:'Cinzel',serif;font-size:.42rem;letter-spacing:.14em;
+  color:var(--gold-d);
+}
+
+/* ── RESOLVE banner ── */
+.resolve-banner{
+  position:fixed;top:60px;left:50%;transform:translateX(-50%);
+  background:rgba(18,16,13,.95);border:1px solid var(--gold-d);
+  padding:10px 30px;z-index:300;display:none;
+  font-family:'Cinzel',serif;font-size:.72rem;letter-spacing:.24em;color:var(--gold);
+  text-align:center;white-space:nowrap;
+}
+.resolve-banner.show{display:block;animation:fi .3s ease}
+
+
+/* ── BIG ACTION CARD (mid-screen move announcement) ── */
+.action-card{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:rgba(18,16,13,.97);border:1px solid var(--gold-d);
+  padding:28px 40px;z-index:350;display:none;
+  min-width:340px;max-width:520px;width:90%;
+  text-align:center;
+  box-shadow:0 0 60px rgba(139,0,0,.3), 0 0 120px rgba(139,0,0,.1);
+}
+.action-card.show{display:block;animation:acIn .35s ease}
+@keyframes acIn{from{opacity:0;transform:translate(-50%,-52%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.ac-spirit-icon{font-size:3rem;display:block;margin-bottom:6px}
+.ac-spirit-name{font-family:'Cinzel',serif;font-size:1rem;color:var(--gold);letter-spacing:.18em;margin-bottom:3px}
+.ac-move-name{font-family:'Cinzel',serif;font-size:1.5rem;color:var(--sand);letter-spacing:.12em;margin:10px 0 6px}
+.ac-move-type{font-size:.8rem;color:var(--dim);letter-spacing:.22em;text-transform:uppercase;margin-bottom:12px}
+.ac-move-desc{font-size:1rem;color:var(--sand-d);line-height:1.6;margin-bottom:14px;font-style:italic}
+.ac-cost{font-family:'Courier Prime',monospace;font-size:.9rem;color:var(--blood-b);margin-bottom:6px}
+.ac-result{font-family:'Courier Prime',monospace;font-size:1.1rem;margin-top:10px;padding-top:10px;border-top:1px solid rgba(201,168,76,.15)}
+.ac-result.dmg{color:var(--blood-b)}
+.ac-result.heal{color:#5cb85c}
+.ac-result.sys{color:var(--gold-d)}
+.ac-divider{width:60px;height:1px;background:linear-gradient(90deg,transparent,var(--gold-d),transparent);margin:8px auto}
+
+</style>
+</head>
+<body>
+
+<!-- ══════════ LOBBY ══════════ -->
+<div id="s-lobby" class="screen active">
+  <div style="max-width:560px;margin:0 auto;width:100%;padding:40px 18px;text-align:center">
+    <div class="ar-title">RUHANIYAT</div>
+    <div class="ar-sub">روحانيات</div>
+    <div class="divider"></div>
+    <div class="lby-note">SHOWDOWN PROTOTYPE · ERA I: ARABIA</div>
+
+    <div id="lby-main">
+      <div class="lby-cards">
+        <div class="lby-card" onclick="startOffline()">
+          <div class="lby-icon">⚔️</div>
+          <div class="lby-title">LOCAL HOTSEAT</div>
+          <div class="lby-desc">2 players, 1 device. Pass the screen between turns.</div>
+        </div>
+        <div class="lby-card" onclick="startHost()">
+          <div class="lby-icon">🔥</div>
+          <div class="lby-title">HOST ONLINE</div>
+          <div class="lby-desc">Create a room. Share the code. Play from any device.</div>
+        </div>
+        <div class="lby-card" onclick="showJoin()">
+          <div class="lby-icon">🌊</div>
+          <div class="lby-title">JOIN ONLINE</div>
+          <div class="lby-desc">Enter your opponent's room code to challenge them.</div>
+        </div>
+      </div>
+      <div id="join-box" style="display:none;margin-top:4px">
+        <div class="lby-join">
+          <input class="lby-input" id="join-in" placeholder="ROOM CODE" maxlength="6"
+            oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')doJoin()">
+          <button class="btn btn-sm" onclick="doJoin()">ENTER</button>
+        </div>
+      </div>
+      <div class="st-bar" id="lby-st"></div>
+    </div>
+
+    <div id="lby-host" style="display:none">
+      <div class="room-box">
+        <span class="room-lbl">SHARE THIS CODE WITH YOUR OPPONENT</span>
+        <div class="room-val" id="room-code">——</div>
+      </div>
+      <div class="st-bar wait" id="host-st">Initialising…</div>
+    </div>
+
+    <div class="name-input-wrap">
+      <div class="name-input-label">YOUR NAME</div>
+      <div style="display:flex;gap:8px;align-items:center;justify-content:center">
+        <input class="name-input" id="player-name-input" placeholder="Enter your name…" maxlength="20"
+          onkeydown="if(event.key==='Enter')confirmName()">
+        <button class="btn btn-sm" id="name-confirm-btn" onclick="confirmName()" style="white-space:nowrap">CONFIRM →</button>
+      </div>
+      <div style="font-size:.6rem;color:var(--dim);margin-top:5px;font-style:italic" id="name-hint">Confirm your name before entering the arena</div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="lby-lore">"The word they use here — Jinn. I know that word. Not from study. From somewhere older in me."</div>
+  </div>
+</div>
+
+<!-- ══════════ DRAFT ══════════ -->
+<div id="s-draft" class="screen">
+  <div class="d-hdr">
+    <div class="d-hdr-title">SPIRIT DRAFT — ERA I · PRE-ISLAMIC ARABIA</div>
+    <div class="d-hdr-st" id="d-st-msg">Choose your 3 spirits</div>
+  </div>
+  <div class="d-layout" style="flex:1">
+    <div class="d-panel">
+      <div class="d-panel-lbl" id="d-my-lbl">YOUR ROSTER</div>
+      <div class="d-panel-name" id="d-my-name">—</div>
+      <div class="d-slots" id="d-my-slots"></div>
+      <div class="roster-grid" id="d-my-grid"></div>
+      <button class="btn btn-sm" id="d-confirm-btn" style="margin-top:13px;display:none;width:100%" onclick="confirmMyDraft()">LOCK IN ROSTER →</button>
+    </div>
+    <div class="d-panel">
+      <div class="d-panel-lbl" id="d-opp-lbl">OPPONENT</div>
+      <div class="d-panel-name" id="d-opp-name">—</div>
+      <div class="d-slots" id="d-opp-slots"></div>
+      <div style="font-size:.76rem;color:var(--dim);font-style:italic;margin-top:8px" id="d-opp-msg">Waiting…</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ BATTLE ══════════ -->
+<div id="s-battle" class="screen">
+  <div class="b-hdr">
+    <div class="b-era">ERA I · PRE-ISLAMIC ARABIA</div>
+    <div class="t-box">
+      <span class="t-num" id="t-num">TURN 1</span>
+      <span class="t-who" id="t-who">—</span>
+    </div>
+    <div class="conn-dot" id="conn-dot">⚔ LOCAL</div>
+  </div>
+  <div class="battlefield">
+    <div class="s-side">
+      <div style="font-family:'Cinzel',serif;font-size:.52rem;letter-spacing:.28em;color:var(--dim)" id="p0-lbl">PLAYER 1</div>
+      <div class="bl-wrap">
+        <div class="bl-label"><span>🩸 BLOOD BAR</span><span id="p0-bl-pct">100%</span></div>
+        <div class="bl-track"><div class="bl-fill" id="p0-bl-fill" style="width:100%"></div></div>
+      </div>
+      <div class="ac-card">
+        <div class="ac-tag">ACTIVE</div>
+        <span class="sp-icon" id="p0-icon">🔥</span>
+        <div class="sp-name" id="p0-name">—</div>
+        <div class="sp-type" id="p0-type">—</div>
+        <div class="hp-label"><span>HP</span><span id="p0-hp">—</span></div>
+        <div class="hp-track"><div class="hp-fill" id="p0-hp-fill" style="width:100%"></div></div>
+        <div class="stat8" id="p0-stats"></div>
+        <div class="badges" id="p0-badges"></div>
+      </div>
+      <div><div class="bench-lbl">BENCH</div><div class="bench-row" id="p0-bench"></div></div>
+    </div>
+    <div class="vs-col"><div class="vs-line"></div><div class="vs-txt">VS</div><div class="vs-line"></div></div>
+    <div class="s-side">
+      <div style="font-family:'Cinzel',serif;font-size:.52rem;letter-spacing:.28em;color:var(--dim);text-align:right" id="p1-lbl">PLAYER 2</div>
+      <div class="bl-wrap">
+        <div class="bl-label" style="flex-direction:row-reverse"><span>🩸 BLOOD BAR</span><span id="p1-bl-pct">100%</span></div>
+        <div class="bl-track"><div class="bl-fill" id="p1-bl-fill" style="width:100%"></div></div>
+      </div>
+      <div class="ac-card" style="text-align:right">
+        <div class="ac-tag">ACTIVE</div>
+        <span class="sp-icon" id="p1-icon" style="display:block;text-align:right">💧</span>
+        <div class="sp-name" id="p1-name">—</div>
+        <div class="sp-type" id="p1-type">—</div>
+        <div class="hp-label" style="flex-direction:row-reverse"><span>HP</span><span id="p1-hp">—</span></div>
+        <div class="hp-track"><div class="hp-fill" id="p1-hp-fill" style="width:100%"></div></div>
+        <div class="stat8" id="p1-stats"></div>
+        <div class="badges" id="p1-badges" style="justify-content:flex-end"></div>
+      </div>
+      <div><div class="bench-lbl" style="text-align:right">BENCH</div><div class="bench-row" id="p1-bench"></div></div>
+    </div>
+  </div>
+  <div class="mv-wrap">
+    <div class="mv-panel">
+      <div class="mv-hdr">
+        <div class="mv-title" id="mv-title">SELECT A COMMAND</div>
+        <button class="swap-btn" id="swap-open-btn" onclick="openSwap()">↔ SWAP</button>
+      </div>
+      <div class="mv-grid" id="mv-grid"></div>
+    </div>
+    <!-- online: shown when it's NOT your turn -->
+    <div class="wait-overlay" id="wait-overlay">AWAITING OPPONENT…</div>
+  </div>
+  <div class="b-log" id="b-log"></div>
+</div>
+
+<!-- ══════════ VICTORY ══════════ -->
+<div id="s-vic" class="screen">
+  <div class="vic-wrap">
+    <div class="ar-sub" style="margin-bottom:6px">روحانيات</div>
+    <div class="vic-title" id="vic-title">VICTORY</div>
+    <div class="vic-sub" id="vic-sub">The Second Solomon nods once.</div>
+    <div class="vic-stats" id="vic-stats"></div>
+    <button class="btn" onclick="location.reload()">FIGHT AGAIN</button>
+  </div>
+</div>
+
+<!-- ══════════ OVERLAYS ══════════ -->
+<div class="rng-ov" id="rng-ov"><div class="rng-n" id="rng-n">—</div><div class="rng-l" id="rng-l">BLOOD COST</div></div>
+
+<div class="sw-ov" id="sw-ov">
+  <div class="sw-box">
+    <div class="sw-title">SWAP ACTIVE SPIRIT</div>
+    <div id="sw-choices"></div>
+    <button class="btn btn-sm btn-blood" style="margin-top:10px;width:100%" onclick="closeSwap()">CANCEL</button>
+  </div>
+</div>
+
+<!-- Hotseat pass-screen overlay -->
+<div class="hs-overlay" id="hs-overlay">
+  <div class="hs-title" id="hs-title">PASS THE SCREEN</div>
+  <div class="hs-sub" id="hs-sub">Player 2's turn — cover your eyes.</div>
+  <button class="btn" onclick="dismissHotseat()">I'M READY →</button>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// ROSTER DATA — 10 spirits · 8 stats each
+// Stats: hp, atk_e, def_e, atk_p, def_p, sihr_atk, sihr_def, speed
+// ══════════════════════════════════════════════════════
+const ROSTER = [
+  { id:'ifrit',  name:"Ifrit al-Naar",    icon:"🔥", type:"Smokeless Fire · Offensive",
+    hp:320,maxHp:320, atk_e:85,def_e:40, atk_p:60,def_p:50, sihr_atk:30,sihr_def:35, speed:72,
+    moves:[
+      {name:"Searing Blade",  cat:"offensive",aff:["E","P"],tier:"high",cmin:5,cmax:10,pwr:90,  desc:"Volcanic dual strike"},
+      {name:"Smoke Veil",     cat:"ritual",   aff:["E"],    tier:"low", cmin:3,cmax:6, pwr:0,   desc:"Def_E +20 for 2t",    fx:"def_e_up"},
+      {name:"Ember Curse",    cat:"curse",    aff:["E"],    tier:"low", cmin:3,cmax:6, pwr:45,  desc:"BURN 8/t×3",          fx:"burn"},
+      {name:"Magma Bind",     cat:"binding",  aff:["E","P"],tier:"low", cmin:3,cmax:6, pwr:30,  desc:"BOUND −20 Spd",       fx:"bound"},
+      {name:"Hellfire Storm", cat:"offensive",aff:["E"],    tier:"high",cmin:5,cmax:10,pwr:120, desc:"Pure elemental devastation"},
+      {name:"Iron Will",      cat:"ritual",   aff:["P"],    tier:"low", cmin:3,cmax:6, pwr:0,   desc:"+40 HP",              fx:"heal_40"},
+    ]},
+  { id:'marid',  name:"Marid al-Bahr",   icon:"🌊", type:"Fresh Water · Defensive",
+    hp:380,maxHp:380, atk_e:70,def_e:75, atk_p:40,def_p:55, sihr_atk:50,sihr_def:60, speed:58,
+    moves:[
+      {name:"Cold Surge",     cat:"offensive",aff:["E"],    tier:"low", cmin:3,cmax:6, pwr:65,  desc:"Cold water strike"},
+      {name:"Tidal Bind",     cat:"binding",  aff:["E"],    tier:"low", cmin:3,cmax:6, pwr:20,  desc:"BOUND",               fx:"bound"},
+      {name:"Tempest Wall",   cat:"defensive",aff:["E"],    tier:"high",cmin:5,cmax:10,pwr:0,   desc:"COLD STATE — E amp",  fx:"cold_state"},
+      {name:"Memory Drain",   cat:"curse",    aff:[],       tier:"high",cmin:5,cmax:10,pwr:50,  desc:"Sihr — Atk_E −15",   sihrType:"Memory",   fx:"debuff_atke"},
+      {name:"Deep Pull",      cat:"offensive",aff:["E","P"],tier:"high",cmin:5,cmax:10,pwr:85,  desc:"Drown dual strike"},
+      {name:"Healing Spring", cat:"ritual",   aff:["E"],    tier:"low", cmin:3,cmax:6, pwr:0,   desc:"+60 HP",              fx:"heal_60"},
+    ]},
+  { id:'sila',   name:"Si'la al-Khayal", icon:"👁",  type:"Shape-shifter · Sihr",
+    hp:280,maxHp:280, atk_e:45,def_e:50, atk_p:70,def_p:45, sihr_atk:90,sihr_def:80, speed:88,
+    moves:[
+      {name:"Fear Projection",cat:"curse",    aff:[],       tier:"high",cmin:5,cmax:10,pwr:0,   desc:"FEAR 25% miss",   sihrType:"Fear",       fx:"fear"},
+      {name:"Memory Devour",  cat:"curse",    aff:[],       tier:"high",cmin:5,cmax:10,pwr:60,  desc:"Sihr, ignores Phys",   sihrType:"Memory"},
+      {name:"Phantom Strike", cat:"offensive",aff:["P"],    tier:"low", cmin:3,cmax:6, pwr:70,  desc:"Fast physical strike"},
+      {name:"False Form",     cat:"ritual",   aff:[],       tier:"low", cmin:3,cmax:6, pwr:0,   desc:"Speed +15 for 2t",    fx:"speed_up"},
+      {name:"Hunger Curse",   cat:"curse",    aff:[],       tier:"low", cmin:3,cmax:6, pwr:40,  desc:"HUNGER 20/t×2",   sihrType:"Hunger",       fx:"hunger"},
+      {name:"Khayal Bind",    cat:"binding",  aff:["P"],    tier:"low", cmin:3,cmax:6, pwr:25,  desc:"BOUND illusion",      fx:"bound"},
+    ]},
+  { id:'ghoul',  name:"Ghoul al-Sahra",  icon:"💀", type:"Earth · Physical Brute",
+    hp:420,maxHp:420, atk_e:50,def_e:35, atk_p:95,def_p:80, sihr_atk:20,sihr_def:25, speed:44,
+    moves:[
+      {name:"Sand Crush",     cat:"offensive",aff:["P","E"],tier:"high",cmin:5,cmax:10,pwr:100, desc:"Earth-physical slam"},
+      {name:"Bone Break",     cat:"offensive",aff:["P"],    tier:"low", cmin:3,cmax:6, pwr:80,  desc:"Pure physical"},
+      {name:"Desert Tomb",    cat:"binding",  aff:["E"],    tier:"high",cmin:5,cmax:10,pwr:30,  desc:"BOUND+CURSED",         fx:"bound_curse"},
+      {name:"Iron Skin",      cat:"defensive",aff:["P"],    tier:"low", cmin:3,cmax:6, pwr:0,   desc:"Def_P +25 for 2t",    fx:"def_p_up"},
+      {name:"Carrion Feast",  cat:"ritual",   aff:[],       tier:"low", cmin:3,cmax:6, pwr:0,   desc:"+50 HP if enemy<30%", fx:"feast"},
+      {name:"Stone Hurl",     cat:"offensive",aff:["E","P"],tier:"low", cmin:3,cmax:6, pwr:60,  desc:"Earth projectile"},
+    ]},
+  { id:'qareen', name:"Qareen al-Nafs",  icon:"🪞", type:"Sihr · Shadow Self",
+    hp:260,maxHp:260, atk_e:55,def_e:55, atk_p:55,def_p:55, sihr_atk:85,sihr_def:90, speed:80,
+    moves:[
+      {name:"Mirror Strike",  cat:"offensive",aff:["E","P"],tier:"low", cmin:3,cmax:6, pwr:60,  desc:"Dual type mirror"},
+      {name:"Time Fracture",  cat:"curse",    aff:[],       tier:"high",cmin:5,cmax:10,pwr:55,  desc:"Sihr vs Sihr Def",   sihrType:"Time"},
+      {name:"Soul Bind",      cat:"binding",  aff:[],       tier:"high",cmin:5,cmax:10,pwr:0,   desc:"BOUND+FEAR",   sihrType:"Fear",           fx:"bound_fear"},
+      {name:"Nafs Drain",     cat:"curse",    aff:[],       tier:"low", cmin:3,cmax:6, pwr:50,  desc:"Drain 30HP to self",   sihrType:"Memory",  fx:"drain_30"},
+      {name:"Dark Reflection",cat:"offensive",aff:[],       tier:"high",cmin:5,cmax:10,pwr:80,  desc:"Pure Sihr bypass",   sihrType:"Memory"},
+      {name:"Patience Curse", cat:"curse",    aff:[],       tier:"low", cmin:3,cmax:6, pwr:0,   desc:"CURSED +2% Blood",   sihrType:"Fear",    fx:"cursed"},
+    ]},
+  { id:'rih',    name:"Rih al-Samum",    icon:"🌪",  type:"Wind · Striker",
+    hp:295,maxHp:295, atk_e:80,def_e:45, atk_p:65,def_p:40, sihr_atk:35,sihr_def:40, speed:95,
+    moves:[
+      {name:"Samum Blast",    cat:"offensive",aff:["E"],    tier:"low", cmin:3,cmax:6, pwr:75,  desc:"Hot wind strike"},
+      {name:"Cyclone Strike", cat:"offensive",aff:["E","P"],tier:"high",cmin:5,cmax:10,pwr:95,  desc:"Tornado dual slam"},
+      {name:"Gale Bind",      cat:"binding",  aff:["E"],    tier:"low", cmin:3,cmax:6, pwr:0,   desc:"BOUND air chains",    fx:"bound"},
+      {name:"Desert Eye",     cat:"ritual",   aff:[],       tier:"low", cmin:3,cmax:6, pwr:0,   desc:"Speed +20 for 3t",    fx:"speed_up"},
+      {name:"Dust Curse",     cat:"curse",    aff:["E"],    tier:"low", cmin:3,cmax:6, pwr:35,  desc:"BURN+Def_E −10",      fx:"burn"},
+      {name:"Storm Surge",    cat:"offensive",aff:["E"],    tier:"high",cmin:5,cmax:10,pwr:110, desc:"Apex wind strike"},
+    ]},
+  { id:'rukham', name:"Rukham al-Ardh",  icon:"🪨", type:"Earth · Iron Tank",
+    hp:450,maxHp:450, atk_e:60,def_e:70, atk_p:75,def_p:90, sihr_atk:15,sihr_def:30, speed:35,
+    moves:[
+      {name:"Iron Slam",      cat:"offensive",aff:["P"],    tier:"high",cmin:5,cmax:10,pwr:95,  desc:"Devastating blow"},
+      {name:"Stone Wall",     cat:"defensive",aff:["E"],    tier:"low", cmin:3,cmax:6, pwr:0,   desc:"Def +20 E&P",         fx:"def_all_up"},
+      {name:"Quake Bind",     cat:"binding",  aff:["E","P"],tier:"high",cmin:5,cmax:10,pwr:40,  desc:"BOUND ground",        fx:"bound"},
+      {name:"Boulder Hurl",   cat:"offensive",aff:["E","P"],tier:"low", cmin:3,cmax:6, pwr:70,  desc:"Earth projectile"},
+      {name:"Diamond Shell",  cat:"defensive",aff:["E"],    tier:"high",cmin:5,cmax:10,pwr:0,   desc:"Absorb next hit",     fx:"absorb"},
+      {name:"Seismic Roar",   cat:"curse",    aff:[],       tier:"low", cmin:3,cmax:6, pwr:0,   desc:"FEAR −15 Spd",   sihrType:"Fear",        fx:"fear"},
+    ]},
+  { id:'lahab',  name:"Lahab al-Raqs",   icon:"💫", type:"Smokeless Fire · Agile",
+    hp:270,maxHp:270, atk_e:88,def_e:42, atk_p:50,def_p:38, sihr_atk:55,sihr_def:48, speed:90,
+    moves:[
+      {name:"Ember Dance",    cat:"offensive",aff:["E"],    tier:"low", cmin:3,cmax:6, pwr:70,  desc:"Fast fire strike"},
+      {name:"Infernal Loop",  cat:"offensive",aff:["E"],    tier:"high",cmin:5,cmax:10,pwr:100, desc:"Two-hit fire burst"},
+      {name:"Smoke Screen",   cat:"ritual",   aff:["E"],    tier:"low", cmin:3,cmax:6, pwr:0,   desc:"Speed +10 for 2t",    fx:"speed_up"},
+      {name:"Sihr Flicker",   cat:"curse",    aff:[],       tier:"low", cmin:3,cmax:6, pwr:45,  desc:"Sihr fire bypass",   sihrType:"Fear",    fx:"burn"},
+      {name:"Cinder Bind",    cat:"binding",  aff:["E"],    tier:"low", cmin:3,cmax:6, pwr:20,  desc:"BURN+BOUND",          fx:"burn_bound"},
+      {name:"Phoenix Spiral", cat:"offensive",aff:["E","P"],tier:"high",cmin:5,cmax:10,pwr:115, desc:"Apex fire-physical"},
+    ]},
+  { id:'thuway', name:"Thuwayban al-Ma", icon:"🐍", type:"Fresh Water · Sihr Hybrid",
+    hp:310,maxHp:310, atk_e:72,def_e:62, atk_p:48,def_p:45, sihr_atk:78,sihr_def:70, speed:68,
+    moves:[
+      {name:"Venom Flood",    cat:"offensive",aff:["E"],    tier:"low", cmin:3,cmax:6, pwr:65,  desc:"Poisoned water"},
+      {name:"Memory Flood",   cat:"curse",    aff:[],       tier:"high",cmin:5,cmax:10,pwr:55,  desc:"Sihr Memory",   sihrType:"Memory"},
+      {name:"Coil Bind",      cat:"binding",  aff:["P"],    tier:"low", cmin:3,cmax:6, pwr:30,  desc:"BOUND coil",          fx:"bound"},
+      {name:"Freeze Mist",    cat:"ritual",   aff:["E"],    tier:"low", cmin:3,cmax:6, pwr:0,   desc:"COLD STATE field",    fx:"cold_state"},
+      {name:"Hunger Drain",   cat:"curse",    aff:[],       tier:"low", cmin:3,cmax:6, pwr:0,   desc:"HUNGER 15/t×2",   sihrType:"Hunger",       fx:"hunger"},
+      {name:"Tidal Surge",    cat:"offensive",aff:["E","P"],tier:"high",cmin:5,cmax:10,pwr:90,  desc:"Dual flood strike"},
+    ]},
+  { id:'iblis',  name:"Shard of Iblis",  icon:"⛧",  type:"Sihr · Fallen Light",
+    hp:240,maxHp:240, atk_e:65,def_e:60, atk_p:65,def_p:60, sihr_atk:100,sihr_def:95, speed:75,
+    moves:[
+      {name:"Whispered Sin",  cat:"curse",    aff:[],       tier:"high",cmin:5,cmax:10,pwr:0,   desc:"FEAR+CURSED",   sihrType:"Fear",          fx:"fear_curse"},
+      {name:"Fallen Strike",  cat:"offensive",aff:["E","P"],tier:"high",cmin:5,cmax:10,pwr:85,  desc:"Corruption dual"},
+      {name:"Pride Bind",     cat:"binding",  aff:[],       tier:"high",cmin:5,cmax:10,pwr:0,   desc:"BOUND+CURSED",         fx:"bound_curse"},
+      {name:"Soul Fracture",  cat:"curse",    aff:[],       tier:"high",cmin:5,cmax:10,pwr:70,  desc:"Sihr ignores all Def",   sihrType:"Memory"},
+      {name:"Time Unravel",   cat:"curse",    aff:[],       tier:"low", cmin:3,cmax:6, pwr:40,  desc:"Time Sihr −20 Spd",   sihrType:"Time",   fx:"fear"},
+      {name:"Dark Covenant",  cat:"ritual",   aff:[],       tier:"high",cmin:5,cmax:10,pwr:0,   desc:"−50 self +100 Sihr",   sihrType:"Fear",  fx:"covenant"},
+    ]},
+];
+
+// ══════════════════════════════════════════════════════
+// MODE & NET STATE
+// ══════════════════════════════════════════════════════
+// mode: 'offline' | 'host' | 'join'
+let MODE = null;
+let peer = null, conn = null;
+
+// Draft state — used by both modes
+// In offline: we run two sequential drafts (p0 then p1)
+// In online:  each device drafts its own side
+let draftState = {
+  offlinePhase: 0,    // offline only: 0=p0 drafting, 1=p1 drafting
+  myDraft: [],        // this device's picks
+  myLocked: false,
+  oppLocked: false,
+  oppDraftIds: [],    // received from peer
+  oppName: '',        // opponent's chosen name
+  // offline p0 draft stored here before p1 drafts
+  p0Draft: [],
+};
+
+// Game state — full, lives on host / offline device
+let G = null;
+// In online: which pid is this device? (0=host, 1=joiner)
+let myPid = 0;
+
+// ══════════════════════════════════════════════════════
+// LOBBY
+// ══════════════════════════════════════════════════════
+function startOffline() {
+  playerName = getPlayerName();
+  lockName();
+  MODE = 'offline';
+  myPid = 0;
+  $('conn-dot').textContent = '⚔ LOCAL';
+  beginDraft();
+}
+
+function startHost() {
+  playerName = getPlayerName();
+  lockName();
+  MODE = 'host';
+  myPid = 0;
+  $('conn-dot').textContent = '● CONNECTING';
+  setSt('Connecting to signaling server…', 'wait');
+  $('lby-main').style.display = 'none';
+  $('lby-host').style.display = 'block';
+
+  const roomId = mkId();
+  $('room-code').textContent = roomId;
+
+  peer = new Peer(roomId, { debug: 0 });
+  peer.on('open', () => setHostSt('Waiting for opponent to connect… Share code: ' + roomId));
+  peer.on('connection', c => {
+    conn = c;
+    bindConn();
+    setHostSt('Opponent connected! Starting draft…');
+    setTimeout(() => beginDraft(), 700);
+  });
+  peer.on('error', e => setHostSt('Error: ' + e.type + ' — try refreshing'));
+}
+
+function showJoin() {
+  $('join-box').style.display = 'block';
+  $('join-in').focus();
+}
+
+function doJoin() {
+  const code = $('join-in').value.trim().toUpperCase();
+  if (code.length < 4) { setSt('Enter a valid room code.', 'err'); return; }
+  playerName = getPlayerName();
+  lockName();
+  MODE = 'join';
+  myPid = 1;
+  setSt('Connecting to room ' + code + '…', 'wait');
+
+  peer = new Peer(mkId(), { debug: 0 });
+  peer.on('open', () => {
+    conn = peer.connect(code, { reliable: true, serialization: 'json' });
+    bindConn();
+  });
+  peer.on('error', e => setSt('Error: ' + e.type + ' — check the room code', 'err'));
+}
+
+// ══════════════════════════════════════════════════════
+// CONNECTION — single clean handler, defined ONCE
+// ══════════════════════════════════════════════════════
+function bindConn() {
+  conn.on('open', () => {
+    $('conn-dot').textContent = '● LIVE';
+    $('conn-dot').style.color = '#5cb85c';
+    if (MODE === 'join') {
+      setSt('Connected! Starting draft…', 'ok');
+      setTimeout(() => beginDraft(), 600);
+    }
+  });
+
+  // ALL incoming messages go through one handler — no shadowing, no patches
+  conn.on('data', function(msg) {
+    // PeerJS with serialization:'json' gives us the object directly
+    // but guard for string just in case
+    if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch(e) { return; } }
+    handleMessage(msg);
+  });
+
+  conn.on('close', () => {
+    $('conn-dot').textContent = '● OFFLINE';
+    $('conn-dot').style.color = 'var(--blood-b)';
+    addLog('⚠ Connection lost.', 'sys');
+  });
+
+  conn.on('error', e => {
+    addLog('⚠ Connection error: ' + e, 'sys');
+  });
+}
+
+// Send a message to the peer — always objects
+function send(msg) {
+  if (conn && conn.open) {
+    conn.send(msg);
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// SINGLE MESSAGE HANDLER — no duplicates, no shadowing
+// ══════════════════════════════════════════════════════
+function handleMessage(msg) {
+  switch (msg.t) {
+
+    case 'DRAFT_LOCK':
+      // Opponent has locked their draft — store their ids, name, update UI
+      draftState.oppLocked = true;
+      draftState.oppDraftIds = msg.ids; // array of spirit ids
+      draftState.oppName = msg.name || 'Sahir'; // store opponent's chosen name
+      renderOppSlots(msg.ids);
+      $('d-opp-msg').textContent = '✓ Opponent locked in.';
+      checkBothLocked();
+      break;
+
+    case 'BATTLE_START':
+      // Host sends full initial game state to joiner
+      G = msg.g;
+      showScreen('s-battle');
+      addLog('─── The Second Solomon watches. The Showdown begins. ───', 'sys');
+      addLog('Both Sahirs choose simultaneously. Speed decides who strikes first.', 'sys');
+      addLog('─── Round 1 — Both players choose ───', 'sys');
+      renderBattle();
+      startTimer(); // joiner starts their own 60s countdown
+      break;
+
+    case 'BATTLE_STATE':
+      // Host pushes updated state
+      G = msg.g;
+      msg.logs.forEach(e => addLog(e.msg, e.cls));
+      renderBattle();
+      // If we just entered pick phase after resolution, restart timer
+      if (G.phase === 'pick' && !G.gameOver && G.picks[myPid] === null) {
+        startTimer();
+      }
+      break;
+
+    case 'BANNER_SHOW':
+      showResolveBanner(msg.text);
+      break;
+
+    case 'CARD_SHOW':
+      // Host broadcasting action card to joiner
+      showActionCard(msg.spirit, msg.mv, msg.affLabel, msg.cost, msg.result, msg.resultCls);
+      break;
+
+    case 'CARD_HIDE':
+      hideActionCard();
+      break;
+
+    case 'PICK':
+      // Joiner sent their pick — only host processes
+      if (MODE === 'host') {
+        hostReceivePick(msg.pid, msg.action);
+      }
+      break;
+
+    case 'GAME_OVER':
+      showVictory(msg.winner, msg.stats);
+      break;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// DRAFT
+// ══════════════════════════════════════════════════════
+function beginDraft() {
+  // Reset draft state
+  draftState.myDraft = [];
+  draftState.myLocked = false;
+  draftState.oppLocked = false;
+  draftState.oppDraftIds = [];
+  draftState.p0Draft = [];
+  draftState.offlinePhase = 0;
+
+  showScreen('s-draft');
+
+  if (MODE === 'offline') {
+    setupDraftScreenForPid(0);
+  } else {
+    // online: each device drafts their own side
+    const names = ['The Sinful Sahir', 'The Virtuous Sahir'];
+    $('d-my-name').textContent = names[myPid] + ' (You)';
+    $('d-my-lbl').textContent = 'YOUR ROSTER';
+    $('d-opp-name').textContent = names[1 - myPid];
+    $('d-opp-lbl').textContent = 'OPPONENT';
+    renderMyGrid();
+    renderMySlots();
+    renderOppSlots([]);
+  }
+}
+
+function setupDraftScreenForPid(pid) {
+  const names = ['The Sinful Sahir', 'The Virtuous Sahir'];
+  $('d-my-name').textContent = names[pid] + ' (You)';
+  $('d-my-lbl').textContent = pid === 0 ? 'SINFUL SAHIR — DRAFT' : 'VIRTUOUS SAHIR — DRAFT';
+  $('d-opp-name').textContent = names[1 - pid];
+  $('d-opp-lbl').textContent = pid === 0 ? 'VIRTUOUS SAHIR (drafts next)' : 'SINFUL SAHIR (drafted)';
+  $('d-st-msg').textContent = names[pid] + ': choose your 3 spirits';
+  $('d-opp-msg').textContent = pid === 0 ? 'Will draft after you.' : '✓ Draft complete.';
+
+  // In hotseat p1 phase, show p0's locked roster on the right
+  if (pid === 1 && draftState.p0Draft.length > 0) {
+    renderOppSlots(draftState.p0Draft.map(j => j.id));
+  } else {
+    renderOppSlots([]);
+  }
+
+  draftState.myDraft = [];
+  renderMySlots();
+  renderMyGrid();
+  const btn = $('d-confirm-btn');
+  btn.style.display = 'none';
+  btn.disabled = false;
+  btn.textContent = 'LOCK IN ROSTER →';
+}
+
+function renderMyGrid() {
+  const g = $('d-my-grid'); g.innerHTML = '';
+  ROSTER.forEach(j => {
+    const sel = draftState.myDraft.find(d => d.id === j.id);
+    const c = document.createElement('div');
+    c.className = 'j-card' + (sel ? ' selected' : '') + (draftState.myLocked ? ' disabled' : '');
+    c.innerHTML = `
+      <div class="j-icon">${j.icon}</div>
+      <div class="j-name">${j.name}</div>
+      <div class="j-type">${j.type}</div>
+      <div class="m-stats">
+        <div class="m-stat">HP <span>${j.hp}</span></div>
+        <div class="m-stat">SPD <span>${j.speed}</span></div>
+        <div class="m-stat">ATK_E <span>${j.atk_e}</span></div>
+        <div class="m-stat">DEF_E <span>${j.def_e}</span></div>
+        <div class="m-stat">ATK_P <span>${j.atk_p}</span></div>
+        <div class="m-stat">DEF_P <span>${j.def_p}</span></div>
+        <div class="m-stat">SA <span>${j.sihr_atk}</span></div>
+        <div class="m-stat">SD <span>${j.sihr_def}</span></div>
+      </div>`;
+    if (!draftState.myLocked) c.onclick = () => togglePick(j);
+    g.appendChild(c);
+  });
+}
+
+function togglePick(j) {
+  const idx = draftState.myDraft.findIndex(d => d.id === j.id);
+  if (idx !== -1) draftState.myDraft.splice(idx, 1);
+  else {
+    if (draftState.myDraft.length >= 3) return;
+    draftState.myDraft.push(j);
+  }
+  renderMySlots();
+  renderMyGrid();
+  $('d-confirm-btn').style.display = draftState.myDraft.length === 3 ? 'block' : 'none';
+}
+
+function renderMySlots() {
+  const w = $('d-my-slots'); w.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const s = document.createElement('div');
+    const j = draftState.myDraft[i];
+    s.className = 'd-slot' + (j ? ' filled' : '');
+    s.innerHTML = j
+      ? `<span class="si">${j.icon}</span><span class="sn">${j.name}</span>`
+      : `<span style="color:var(--dim);font-size:.5rem">EMPTY</span>`;
+    w.appendChild(s);
+  }
+}
+
+function renderOppSlots(ids) {
+  const w = $('d-opp-slots'); w.innerHTML = '';
+  const picked = ids.map(id => ROSTER.find(j => j.id === id)).filter(Boolean);
+  for (let i = 0; i < 3; i++) {
+    const s = document.createElement('div');
+    const j = picked[i];
+    s.className = 'd-slot' + (j ? ' filled' : '');
+    s.innerHTML = j
+      ? `<span class="si">${j.icon}</span><span class="sn">${j.name}</span>`
+      : `<span style="color:var(--dim);font-size:.5rem">EMPTY</span>`;
+    w.appendChild(s);
+  }
+}
+
+function confirmMyDraft() {
+  if (draftState.myDraft.length < 3) return;
+  draftState.myLocked = true;
+  $('d-confirm-btn').textContent = '✓ LOCKED IN';
+  $('d-confirm-btn').disabled = true;
+  renderMyGrid();
+
+  if (MODE === 'offline') {
+    // Hotseat: store p0 draft, show p1 draft next
+    if (draftState.offlinePhase === 0) {
+      draftState.p0Draft = [...draftState.myDraft];
+      $('d-st-msg').textContent = 'Roster locked — pass the screen to Player 2';
+      // Show pass-screen overlay, then set up p1 draft
+      showHotseatPass('Player 2', 'Time to draft your spirits.', () => {
+        draftState.offlinePhase = 1;
+        draftState.myLocked = false;
+        setupDraftScreenForPid(1);
+      });
+    } else {
+      // p1 done — both sides ready, start battle
+      const p1Draft = [...draftState.myDraft];
+      offlineInitBattle(draftState.p0Draft, p1Draft);
+    }
+  } else {
+    // Online: tell opponent we're locked, then wait for them
+    $('d-st-msg').textContent = 'Locked — waiting for opponent…';
+    send({ t: 'DRAFT_LOCK', ids: draftState.myDraft.map(j => j.id), name: playerName || 'Sahir' });
+    checkBothLocked();
+  }
+}
+
+function checkBothLocked() {
+  if (!draftState.myLocked || !draftState.oppLocked) return;
+  // Both locked — only host starts the battle
+  if (MODE === 'host') {
+    onlineInitBattle();
+  }
+  // Joiner waits for BATTLE_START message
+}
+
+// ══════════════════════════════════════════════════════
+// HOTSEAT PASS SCREEN
+// ══════════════════════════════════════════════════════
+let hotseatCallback = null;
+function showHotseatPass(playerName, subtitle, cb) {
+  hotseatCallback = cb;
+  $('hs-title').textContent = 'PASS THE SCREEN — ' + playerName.toUpperCase();
+  $('hs-sub').textContent = subtitle;
+  $('hs-overlay').classList.add('on');
+}
+function dismissHotseat() {
+  $('hs-overlay').classList.remove('on');
+  if (hotseatCallback) { hotseatCallback(); hotseatCallback = null; }
+}
+
+// ══════════════════════════════════════════════════════
+// BATTLE INIT
+// ══════════════════════════════════════════════════════
+function buildPlayer(roster, name, pid) {
+  return {
+    name, pid, blood: 100, activeIdx: 0,
+    roster: roster.map(j => ({
+      ...JSON.parse(JSON.stringify(j)),
+      currentHp: j.hp,
+      statusEffects: [],
+      tempBuffs: {}
+    }))
+  };
+}
+
+function buildInitialState(p0Roster, p1Roster) {
+  // host=pid0 uses own name, joiner=pid1 uses own name; opp gets oppName
+  const p0Name = (MODE === 'host') ? (playerName || 'Sahir')
+               : (MODE === 'offline') ? (playerName || 'The Sinful Sahir')
+               : (draftState.oppName || 'The Sinful Sahir');
+  const p1Name = (MODE === 'join') ? (playerName || 'Sahir')
+               : (MODE === 'offline') ? 'The Virtuous Sahir'
+               : (draftState.oppName || 'The Virtuous Sahir');
+  const p0 = buildPlayer(p0Roster, p0Name, 0);
+  const p1 = buildPlayer(p1Roster, p1Name, 1);
+  return {
+    players: [p0, p1],
+    phase: 'pick',          // 'pick' | 'resolve'
+    picks: { 0: null, 1: null },
+    currentActorPid: 0,     // during resolve: whose move is being shown
+    turnNum: 1,
+    gameOver: false,
+    stats: { blood: [0, 0], turns: [0, 0] }
+  };
+}
+
+function offlineInitBattle(p0Draft, p1Draft) {
+  G = buildInitialState(p0Draft, p1Draft);
+  offlinePickPhase = 'waitP0';
+  offlineP0Pick = null;
+  showScreen('s-battle');
+  addLog('─── The Second Solomon watches. The Showdown begins. ───', 'sys');
+  addLog('Both Sahirs choose their move simultaneously. Speed decides who strikes first.', 'sys');
+  addLog('─── Round 1 — Both players choose ───', 'sys');
+  renderBattle();
+  startTimer();
+}
+
+function onlineInitBattle() {
+  const myRoster = draftState.myDraft; // host = pid 0
+  const oppRoster = draftState.oppDraftIds.map(id => ROSTER.find(j => j.id === id)).filter(Boolean);
+
+  G = buildInitialState(myRoster, oppRoster);
+
+  // Send BATTLE_START to joiner FIRST so they also enter battle screen
+  send({ t: 'BATTLE_START', g: JSON.parse(JSON.stringify(G)) });
+
+  showScreen('s-battle');
+  addLog('─── The Second Solomon watches. The Showdown begins. ───', 'sys');
+  addLog('Both Sahirs choose simultaneously. Speed decides who strikes first.', 'sys');
+  addLog('─── Round 1 — Both players choose ───', 'sys');
+  renderBattle();
+  startTimer(); // host starts its own timer; joiner gets timer from BATTLE_START handler
+}
+
+// ══════════════════════════════════════════════════════
+// SIMULTANEOUS PICK SYSTEM
+//
+// Each turn has two phases:
+//   'pick'    — both players secretly select a move (60s timer)
+//   'resolve' — moves execute in Speed order, watched by both
+//
+// G.picks = { 0: {t,mi} or null, 1: {t,mi} or null }
+// G.phase = 'pick' | 'resolve'
+//
+// Online:  each device submits privately via PICK message.
+//          Host collects both, then runs resolution and pushes BATTLE_STATE.
+// Offline: P0 picks (screen hidden), pass, P1 picks, then resolve together.
+// ══════════════════════════════════════════════════════
+
+// Timer state
+let timerInterval = null;
+let timerSecondsLeft = 60;
+
+// Offline hotseat pick phase tracker
+// 'waitP0' → P0 hasn't picked yet, 'waitP1' → P0 done, waiting P1
+let offlinePickPhase = 'waitP0';
+let offlineP0Pick = null;
+
+// ── RENDER ──────────────────────────────────────────
+function renderBattle() {
+  if (!G) return;
+  $('t-num').textContent = 'TURN ' + G.turnNum;
+
+  const online = (MODE === 'host' || MODE === 'join');
+
+  // Always: left DOM = pid 0, right DOM = pid 1
+  $('p0-lbl').textContent = G.players[0].name + (online && myPid === 0 ? ' (You)' : '');
+  $('p1-lbl').textContent = G.players[1].name + (online && myPid === 1 ? ' (You)' : '');
+  renderSide('p0', G.players[0]);
+  renderSide('p1', G.players[1]);
+
+  if (G.phase === 'pick') {
+    const myPickDone = online
+      ? G.picks[myPid] !== null
+      : (offlinePickPhase === 'waitP1'); // offline: P0 has picked
+
+    if (online) {
+      const oppPickDone = G.picks[1 - myPid] !== null;
+      $('t-who').textContent = myPickDone
+        ? 'Waiting for opponent…'
+        : 'Choose your move — ' + timerSecondsLeft + 's';
+      // After pick: show locked moves grayed, hide panel only while truly waiting
+      $('wait-overlay').className = 'wait-overlay'; // never block — show moves always
+      renderMoves(!myPickDone); // grayed after pick, clickable before
+    } else {
+      // Offline pick phase — moves shown for whichever player is picking now
+      const pickingPid = offlinePickPhase === 'waitP0' ? 0 : 1;
+      $('t-who').textContent = G.players[pickingPid].name + ' — Choose your move — ' + timerSecondsLeft + 's';
+      $('wait-overlay').className = 'wait-overlay';
+      renderMoves(true, pickingPid);
+    }
+  } else {
+    // resolve phase — show the currently acting spirit's moves (disabled) for BOTH players
+    $('t-who').textContent = 'Resolving — watch the battle unfold…';
+    $('wait-overlay').className = 'wait-overlay'; // no overlay — both watch
+    // Use currentActorPid so joiner sees same spirit's moves as host
+    const actorPid = (G.currentActorPid !== undefined) ? G.currentActorPid : 0;
+    renderMoves(false, actorPid);
+  }
+}
+
+function renderSide(domPfx, player) {
+  const a = player.roster[player.activeIdx];
+  const bpct = Math.max(0, player.blood);
+  $(domPfx + '-bl-fill').style.width = bpct + '%';
+  $(domPfx + '-bl-pct').textContent = bpct.toFixed(1) + '%';
+  $(domPfx + '-icon').textContent = a.icon;
+  $(domPfx + '-name').textContent = a.name;
+  $(domPfx + '-type').textContent = a.type;
+
+  const hpPct = (a.currentHp / a.maxHp) * 100;
+  const hf = $(domPfx + '-hp-fill');
+  hf.style.width = Math.max(0, hpPct) + '%';
+  hf.className = 'hp-fill' + (hpPct < 30 ? ' low' : hpPct < 60 ? ' mid' : '');
+  $(domPfx + '-hp').textContent = a.currentHp + ' / ' + a.maxHp;
+
+  $(domPfx + '-stats').innerHTML = `
+    <div class="sc hi"><span class="sc-l">HP</span><span class="sc-v">${a.currentHp}</span></div>
+    <div class="sc"><span class="sc-l">ATK_E</span><span class="sc-v">${eff(a,'atk_e')}</span></div>
+    <div class="sc"><span class="sc-l">DEF_E</span><span class="sc-v">${eff(a,'def_e')}</span></div>
+    <div class="sc"><span class="sc-l">ATK_P</span><span class="sc-v">${eff(a,'atk_p')}</span></div>
+    <div class="sc"><span class="sc-l">DEF_P</span><span class="sc-v">${eff(a,'def_p')}</span></div>
+    <div class="sc"><span class="sc-l">SIHR_A</span><span class="sc-v">${eff(a,'sihr_atk')}</span></div>
+    <div class="sc"><span class="sc-l">SIHR_D</span><span class="sc-v">${eff(a,'sihr_def')}</span></div>
+    <div class="sc"><span class="sc-l">SPEED</span><span class="sc-v">${eff(a,'speed')}</span></div>`;
+
+  $(domPfx + '-badges').innerHTML = (a.statusEffects || []).map(s => {
+    const cls = {burn:'b-burn',bound:'b-bound',fear:'b-fear',cursed:'b-cursed',hunger:'b-hunger',cold_state:'b-cold',absorb:'b-absorb'}[s.type] || 'b-fear';
+    return `<span class="badge ${cls}">${s.type.toUpperCase().replace('_',' ')}${s.turnsLeft ? '(' + s.turnsLeft + ')' : ''}</span>`;
+  }).join('');
+
+  const bench = $(domPfx + '-bench'); bench.innerHTML = '';
+  player.roster.forEach((s, i) => {
+    if (i === player.activeIdx) return;
+    const dead = s.currentHp <= 0;
+    const bc = document.createElement('div');
+    bc.className = 'bn-card' + (dead ? ' dead' : '');
+    bc.innerHTML = `<span class="bn-icon">${s.icon}</span><span class="bn-name">${s.name}</span><span class="bn-hp">${s.currentHp}/${s.maxHp}</span>`;
+    if (!dead) bc.onclick = () => submitSwap(player.pid, i);
+    bench.appendChild(bc);
+  });
+}
+
+// Derives the elemental sub-type name from a spirit object or type string
+function affElement(spiritOrStr) {
+  const t = (typeof spiritOrStr === 'string' ? spiritOrStr : (spiritOrStr.type || '')).toLowerCase();
+  if (t.includes('smokeless fire') || t.includes('fire')) return 'Smokeless Fire';
+  if (t.includes('fresh water') || t.includes('water')) return 'Fresh Water';
+  if (t.includes('wind')) return 'Wind';
+  if (t.includes('earth') || t.includes('iron')) return 'Earth';
+  return 'Elemental';
+}
+
+// renderMoves: canAct = can this device click, activePid = which player's moves to show
+function renderMoves(canAct, activePid) {
+  // Default activePid based on mode
+  if (activePid === undefined) {
+    activePid = (MODE === 'offline')
+      ? (offlinePickPhase === 'waitP0' ? 0 : 1)
+      : myPid;
+  }
+  const player = G.players[activePid];
+  const active = player.roster[player.activeIdx];
+  $('mv-title').textContent = active.name.toUpperCase() + ' — CHOOSE YOUR MOVE';
+  $('swap-open-btn').disabled = !canAct || G.gameOver;
+  const g = $('mv-grid'); g.innerHTML = '';
+  active.moves.forEach((mv, i) => {
+    const b = document.createElement('button');
+    b.className = 'mv-btn ' + mv.cat;
+    b.disabled = !canAct || G.gameOver;
+    const affLabel = mv.aff.length === 0
+      ? ('Sihr · ' + (mv.sihrType || 'Metaphysical'))
+      : mv.aff.map(a => a === 'E' ? affElement(active) : 'Physical').join(' · ');
+    b.innerHTML = `
+      <span class="mv-name">${mv.name}</span>
+      <span class="mv-tag">${mv.cat.charAt(0).toUpperCase()+mv.cat.slice(1)} · ${affLabel}</span>
+      <div class="mv-cost">🩸 ${mv.cmin}–${mv.cmax}%</div>
+      <span class="mv-pwr">${mv.pwr > 0 ? 'PWR ' + mv.pwr : ''}</span>`;
+    b.title = mv.desc; // tooltip fallback
+    b.onclick = () => canAct && !b.disabled && submitPick({ t: 'MOVE', mi: i });
+    g.appendChild(b);
+  });
+}
+
+// ── TIMER ─────────────────────────────────────────────
+function startTimer() {
+  stopTimer();
+  timerSecondsLeft = 60;
+  updateTimerDisplay();
+  timerInterval = setInterval(() => {
+    timerSecondsLeft--;
+    updateTimerDisplay();
+    if (timerSecondsLeft <= 0) {
+      stopTimer();
+      autoPickRandom();
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+function updateTimerDisplay() {
+  // Update the t-who label if it contains a timer reference
+  if (G && G.phase === 'pick') renderBattle();
+}
+
+function autoPickRandom() {
+  // Pick a random move for whoever hasn't picked yet
+  if (MODE === 'offline') {
+    const pickingPid = offlinePickPhase === 'waitP0' ? 0 : 1;
+    const player = G.players[pickingPid];
+    const mi = Math.floor(Math.random() * player.roster[player.activeIdx].moves.length);
+    addLog(`⏱ ${player.name} time expired — random move selected.`, 'rng');
+    submitPick({ t: 'MOVE', mi });
+  } else {
+    // Online — submit random pick for myPid if not yet picked
+    if (G.picks[myPid] === null) {
+      const player = G.players[myPid];
+      const mi = Math.floor(Math.random() * player.roster[player.activeIdx].moves.length);
+      addLog(`⏱ Time expired — random move selected.`, 'rng');
+      submitPick({ t: 'MOVE', mi });
+    }
+  }
+}
+
+// ── PICK SUBMISSION ───────────────────────────────────
+// Called when a player clicks a move or the timer fires
+function submitPick(action) {
+  if (!G || G.gameOver || G.phase !== 'pick') return;
+
+  if (MODE === 'offline') {
+    if (action.t === 'MOVE') highlightLockedMove(action);
+    offlineHandlePick(action);
+  } else if (MODE === 'host') {
+    if (G.picks[myPid] !== null) return;
+    G.picks[myPid] = action;
+    stopTimer();
+    addLog(`Your move locked in. Waiting for opponent…`, 'sys');
+    highlightLockedMove(action);
+    renderBattle();
+    checkBothPicked();
+  } else if (MODE === 'join') {
+    if (G.picks[myPid] !== null) return;
+    G.picks[myPid] = action;
+    stopTimer();
+    addLog(`Your move locked in. Waiting for opponent…`, 'sys');
+    highlightLockedMove(action);
+    renderBattle();
+    send({ t: 'PICK', pid: myPid, action });
+  }
+}
+
+function highlightLockedMove(action) {
+  if (action.t !== 'MOVE') return;
+  const btns = $('mv-grid').querySelectorAll('.mv-btn');
+  btns.forEach((b, i) => {
+    b.disabled = true;
+    if (i === action.mi) b.classList.add('locked-in');
+  });
+}
+
+function submitSwap(pid, idx) {
+  if (!G || G.gameOver || G.phase !== 'pick') return;
+  const online = MODE === 'host' || MODE === 'join';
+  if (online && pid !== myPid) return;
+  if (MODE === 'offline') {
+    const expectedPid = offlinePickPhase === 'waitP0' ? 0 : 1;
+    if (pid !== expectedPid) return;
+  }
+  submitPick({ t: 'SWAP', idx });
+}
+
+// Offline: sequential pick with pass screen between
+function offlineHandlePick(action) {
+  if (offlinePickPhase === 'waitP0') {
+    // P0 just picked
+    offlineP0Pick = action;
+    offlinePickPhase = 'waitP1';
+    stopTimer();
+    addLog(`${G.players[0].name} locked in their move.`, 'sys');
+    // Show pass screen so P1 can pick without seeing P0's choice
+    showHotseatPass(G.players[1].name, 'Your turn to choose — Player 1, look away.', () => {
+      startTimer();
+      renderBattle();
+    });
+  } else {
+    // P1 just picked — both picks in, resolve
+    stopTimer();
+    const p0Action = offlineP0Pick;
+    const p1Action = action;
+    offlinePickPhase = 'waitP0';
+    offlineP0Pick = null;
+    addLog(`${G.players[1].name} locked in their move.`, 'sys');
+    // Reveal then resolve
+    showHotseatPass('Resolution', 'Both moves locked. Watch what happens.', () => {
+      G.picks = { 0: p0Action, 1: p1Action };
+      resolveRound();
+    });
+  }
+}
+
+// ── ONLINE PICK HANDLING ──────────────────────────────
+// Called by handleMessage when a PICK arrives at the host
+function hostReceivePick(pid, action) {
+  if (!G || G.phase !== 'pick') return;
+  if (G.picks[pid] !== null) return; // already have this player's pick
+  G.picks[pid] = action;
+  // If this is the pick that completes both, resolve
+  checkBothPicked();
+}
+
+function checkBothPicked() {
+  if (G.picks[0] !== null && G.picks[1] !== null) {
+    resolveRound();
+  }
+}
+
+// ── RESOLUTION ────────────────────────────────────────
+// Determines Speed order and executes both moves sequentially
+async function resolveRound() {
+  if (!G) return;
+  G.phase = 'resolve';
+
+  // Show resolve banner with speed order info
+  const _rp0 = G.players[0], _rp1 = G.players[1];
+  const _rs0 = eff(_rp0.roster[_rp0.activeIdx], 'speed');
+  const _rs1 = eff(_rp1.roster[_rp1.activeIdx], 'speed');
+  const _firstName = _rs0 >= _rs1 ? _rp0.name : _rp1.name;
+  const _bannerText = 'BOTH MOVES LOCKED — ' + _firstName.toUpperCase() + ' STRIKES FIRST';
+  showResolveBanner(_bannerText);
+  if (MODE === 'host') send({ t: 'BANNER_SHOW', text: _bannerText });
+
+  // Push resolve state to joiner so their UI shows resolving state
+  if (MODE === 'host') {
+    send({ t: 'BATTLE_STATE', g: JSON.parse(JSON.stringify(G)), logs: [] });
+  }
+  renderBattle();
+  await delay(800); // let banner read before action
+
+  const logs = [];
+  const log = (msg, cls = '') => { logs.push({ msg, cls }); addLog(msg, cls); };
+
+  const p0 = G.players[0], p1 = G.players[1];
+  const act0 = G.picks[0], act1 = G.picks[1];
+
+  // Determine order by active spirit Speed (with random tiebreak)
+  const spd0 = eff(p0.roster[p0.activeIdx], 'speed');
+  const spd1 = eff(p1.roster[p1.activeIdx], 'speed');
+  let first, second;
+  if (spd0 > spd1) { first = 0; second = 1; }
+  else if (spd1 > spd0) { first = 1; second = 0; }
+  else { first = Math.random() < 0.5 ? 0 : 1; second = 1 - first; }
+
+  log(`─── Turn ${G.turnNum} Resolution ─── Speed: ${G.players[first].name} acts first ───`, 'sys');
+
+  // Set currentActorPid so joiner's UI knows whose move to show
+  G.currentActorPid = first;
+  if (MODE === 'host') send({ t: 'BATTLE_STATE', g: JSON.parse(JSON.stringify(G)), logs });
+
+  // Execute first mover
+  const stillAlive = await executeOneAction(first, G.picks[first], logs);
+
+  // Check if the battle ended after first mover
+  if (G.gameOver) {
+    pushStateAndFinish(logs);
+    return;
+  }
+
+  // Pause between first and second mover
+  await delay(800);
+
+  // Set currentActorPid for second mover
+  G.currentActorPid = second;
+  if (MODE === 'host') send({ t: 'BATTLE_STATE', g: JSON.parse(JSON.stringify(G)), logs });
+
+  // Execute second mover only if their spirit is still alive
+  if (stillAlive) {
+    await executeOneAction(second, G.picks[second], logs);
+  } else {
+    log(`  ${G.players[second].name}'s spirit has fallen — their move is cancelled.`, 'sys');
+  }
+
+  if (G.gameOver) {
+    pushStateAndFinish(logs);
+    return;
+  }
+
+  // Brief pause before DoTs
+  await delay(900);
+
+  // End of round — tick DoTs on both sides
+  log(`─── End of Round ${G.turnNum} ───`, 'sys');
+  for (const pid of [first, second]) {
+    const p = G.players[pid];
+    tickDots(p.roster[p.activeIdx], log);
+    if (p.roster[p.activeIdx].currentHp <= 0) {
+      log(`  ✦ ${p.roster[p.activeIdx].name} succumbs to wounds.`, 'sys');
+      const nxt = p.roster.findIndex((s, i) => i !== p.activeIdx && s.currentHp > 0);
+      if (nxt === -1) { endGame(1 - pid, logs); return; }
+      p.activeIdx = nxt;
+      log(`  ${p.name} sends out ${p.roster[nxt].name}`, 'sys');
+    }
+  }
+
+  // Start next round
+  G.turnNum++;
+  G.picks = { 0: null, 1: null };
+  G.phase = 'pick';
+  G.stats.turns[0]++;
+  G.stats.turns[1]++;
+  log(`─── Round ${G.turnNum} — Both players choose ───`, 'sys');
+
+  await delay(600); // brief pause before pick phase opens
+  pushStateAndRender(logs);
+  startTimer();
+}
+
+// Execute a single player's action. Returns true if the enemy is still alive after.
+async function executeOneAction(pid, action, logs) {
+  const log = (msg, cls = '') => { logs.push({ msg, cls }); addLog(msg, cls); };
+  const defPid = 1 - pid;
+  const attP = G.players[pid], defP = G.players[defPid];
+  const att = attP.roster[attP.activeIdx];
+  const def = defP.roster[defP.activeIdx];
+
+  if (action.t === 'SWAP') {
+    const idx = action.idx;
+    if (attP.roster[idx] && attP.roster[idx].currentHp > 0 && idx !== attP.activeIdx) {
+      log(`${attP.name} withdraws ${att.name} → ${attP.roster[idx].name}`, 'sys');
+      attP.activeIdx = idx;
+      if (MODE === 'host') send({ t: 'BATTLE_STATE', g: JSON.parse(JSON.stringify(G)), logs });
+      renderBattle();
+    }
+    return true;
+  }
+
+  const mv = att.moves[action.mi];
+  if (!mv) return true;
+
+  // Build affinity label for card display
+  const affLabel = mv.aff.length === 0
+    ? (mv.sihrType ? 'Sihr · ' + mv.sihrType : 'Sihr · Metaphysical')
+    : mv.aff.map(a => a === 'E' ? affElement(att) : 'Physical').join(' · ');
+
+  // Blood cost RNG
+  let cost = rng(mv.cmin, mv.cmax);
+  if (hasSt(att, 'cursed')) { cost += 2; rmSt(att, 'cursed'); }
+  attP.blood = Math.max(0, attP.blood - cost);
+  G.stats.blood[pid] += cost;
+
+  // Phase 1: Show the action card with move info (no result yet)
+  broadcastCard(att, mv, affLabel, cost, '…', '');
+  if (MODE === 'host') send({ t: 'BATTLE_STATE', g: JSON.parse(JSON.stringify(G)), logs });
+  renderBattle();
+  log(`[${att.name}] ${mv.name} — 🩸 -${cost}%`, 'blood');
+  await delay(2500); // 2.5s to read the move
+
+  // FEAR miss check
+  if (hasSt(att, 'fear')) {
+    if (Math.random() < 0.25) {
+      log(`  ${att.name} gripped by FEAR — missed!`, 'rng');
+      rmSt(att, 'fear');
+      broadcastCard(att, mv, affLabel, cost, att.name + ' gripped by FEAR — missed!', 'sys');
+      if (MODE === 'host') send({ t: 'BATTLE_STATE', g: JSON.parse(JSON.stringify(G)), logs });
+      renderBattle();
+      await delay(2500);
+      broadcastHideCard();
+      if (attP.blood <= 0) { log(`🩸 ${attP.name}'s Blood Bar runs dry.`, 'dmg'); endGame(defPid, logs); return false; }
+      return true;
+    }
+    rmSt(att, 'fear');
+  }
+
+  // ABSORB check on defender
+  if (hasSt(def, 'absorb') && mv.pwr > 0) {
+    log(`  → ${def.name}'s Diamond Shell absorbs the hit!`, 'heal');
+    rmSt(def, 'absorb');
+    broadcastCard(att, mv, affLabel, cost, def.name + ' absorbs the hit! (Diamond Shell)', 'heal');
+    if (MODE === 'host') send({ t: 'BATTLE_STATE', g: JSON.parse(JSON.stringify(G)), logs });
+    renderBattle();
+    await delay(3500);
+    hideActionCard();
+  } else if (mv.pwr > 0) {
+    // Phase 2: Show damage result on card FIRST, then drop HP after card hides
+    const dmg = triCheck(mv, att, def);
+    log(`  → ${def.name} takes ${dmg} damage (${mv.cat.toUpperCase()})`, 'dmg');
+    // Show the result on the card — HP not deducted yet so bars still show pre-hit
+    broadcastCard(att, mv, affLabel, cost, '→ ' + def.name + ' takes ' + dmg + ' damage', 'dmg');
+    if (MODE === 'host') send({ t: 'BATTLE_STATE', g: JSON.parse(JSON.stringify(G)), logs });
+    renderBattle();
+    await delay(3000); // 3s to read the result
+    // NOW hide card, deduct HP, flash, and re-render so players see the bar drop
+    broadcastHideCard();
+    def.currentHp = Math.max(0, def.currentHp - dmg);
+    flashDmg('-' + dmg, defPid);
+    if (MODE === 'host') send({ t: 'BATTLE_STATE', g: JSON.parse(JSON.stringify(G)), logs });
+    renderBattle();
+    await delay(600); // brief moment to see the HP drop
+  } else {
+    // Non-damage move — show effect result
+    broadcastHideCard();
+  }
+
+  if (mv.fx) applyFx(mv.fx, att, def, attP, defP, log);
+
+  // After effects — brief pause for status application
+  await delay(800);
+  if (MODE === 'host') send({ t: 'BATTLE_STATE', g: JSON.parse(JSON.stringify(G)), logs });
+  renderBattle();
+
+  // Blood collapse check
+  if (attP.blood <= 0) {
+    log(`🩸 ${attP.name}'s Blood Bar runs dry — DEFEAT.`, 'dmg');
+    endGame(defPid, logs);
+    return false;
+  }
+
+  // Defender death
+  if (def.currentHp <= 0) {
+    log(`  ✦ ${def.name} has fallen.`, 'sys');
+    const nxt = defP.roster.findIndex((s, i) => i !== defP.activeIdx && s.currentHp > 0);
+    if (nxt === -1) { endGame(pid, logs); return false; }
+    defP.activeIdx = nxt;
+    log(`  ${defP.name} sends out ${defP.roster[nxt].name}`, 'sys');
+    return false;
+  }
+
+  return true;
+}
+
+function pushStateAndRender(logs) {
+  if (MODE === 'host') {
+    send({ t: 'BATTLE_STATE', g: JSON.parse(JSON.stringify(G)), logs });
+  }
+  renderBattle();
+  if (MODE === 'offline') {
+    // Let both players see the resolution result, then start picking again silently
+  }
+}
+
+function pushStateAndFinish(logs) {
+  if (MODE === 'host') {
+    send({ t: 'BATTLE_STATE', g: JSON.parse(JSON.stringify(G)), logs });
+  }
+}
+
+function endGame(winnerPid, logs) {
+  G.gameOver = true;
+  stopTimer();
+  if (MODE === 'host') {
+    send({ t: 'BATTLE_STATE', g: JSON.parse(JSON.stringify(G)), logs });
+    send({ t: 'GAME_OVER', winner: winnerPid, stats: G.stats });
+  }
+  renderBattle();
+  setTimeout(() => showVictory(winnerPid, G.stats), 900);
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ── TRI-CHECK DAMAGE — GDD formula ───────────────────
+function triCheck(mv, att, def) {
+  const hasE = mv.aff.includes('E'), hasP = mv.aff.includes('P');
+  if (!hasE && !hasP) {
+    return Math.max(5, Math.floor(eff(att,'sihr_atk') - eff(def,'sihr_def') + mv.pwr * 0.4));
+  } else if (hasE && hasP) {
+    const raw = eff(att,'atk_e') * 0.5 + eff(att,'atk_p') * 0.5;
+    return Math.max(5, Math.floor(raw - eff(def,'def_e') * 0.5 - eff(def,'def_p') * 0.5 + mv.pwr * 0.3));
+  } else if (hasE) {
+    return Math.max(5, Math.floor(eff(att,'atk_e') - eff(def,'def_e') + mv.pwr * 0.35));
+  } else {
+    return Math.max(5, Math.floor(eff(att,'atk_p') - eff(def,'def_p') + mv.pwr * 0.35));
+  }
+}
+
+// ── EFFECTS ──────────────────────────────────────────
+function applyFx(fx, att, def, attP, defP, log) {
+  switch (fx) {
+    case 'burn':       addSt(def, {type:'burn',turnsLeft:3,value:8}); log(`  → BURN on ${def.name} (8/t×3)`); break;
+    case 'bound':      addSt(def, {type:'bound',turnsLeft:2}); def.tempBuffs.speed=(def.tempBuffs.speed||0)-20; log(`  → BOUND on ${def.name} (−20 Spd)`); break;
+    case 'fear':       addSt(def, {type:'fear',turnsLeft:1}); log(`  → FEAR grips ${def.name}`); break;
+    case 'cursed':     addSt(def, {type:'cursed',turnsLeft:1}); log(`  → CURSED on ${def.name}`); break;
+    case 'cold_state': addSt(att, {type:'cold_state',turnsLeft:2}); log(`  → ${att.name} COLD STATE`, 'heal'); break;
+    case 'heal_40':    att.currentHp=Math.min(att.maxHp,att.currentHp+40); log(`  → ${att.name} +40 HP`, 'heal'); break;
+    case 'heal_60':    att.currentHp=Math.min(att.maxHp,att.currentHp+60); log(`  → ${att.name} +60 HP`, 'heal'); break;
+    case 'hunger':     addSt(def, {type:'hunger',turnsLeft:2,value:15}); log(`  → HUNGER on ${def.name} (15/t×2)`); break;
+    case 'debuff_atke':def.tempBuffs.atk_e=(def.tempBuffs.atk_e||0)-15; log(`  → ${def.name} Atk_E −15`); break;
+    case 'speed_up':   att.tempBuffs.speed=(att.tempBuffs.speed||0)+15; log(`  → ${att.name} Speed +15`, 'heal'); break;
+    case 'def_e_up':   att.tempBuffs.def_e=(att.tempBuffs.def_e||0)+20; log(`  → ${att.name} Def_E +20`, 'heal'); break;
+    case 'def_p_up':   att.tempBuffs.def_p=(att.tempBuffs.def_p||0)+25; log(`  → ${att.name} Def_P +25`, 'heal'); break;
+    case 'def_all_up': att.tempBuffs.def_e=(att.tempBuffs.def_e||0)+20; att.tempBuffs.def_p=(att.tempBuffs.def_p||0)+20; log(`  → ${att.name} Def +20 E&P`, 'heal'); break;
+    case 'absorb':     addSt(att, {type:'absorb',turnsLeft:1}); log(`  → ${att.name} will absorb next hit`, 'heal'); break;
+    case 'drain_30':   def.currentHp=Math.max(0,def.currentHp-30); att.currentHp=Math.min(att.maxHp,att.currentHp+30); log(`  → Nafs Drain: 30HP siphoned`, 'heal'); break;
+    case 'bound_fear': addSt(def,{type:'bound',turnsLeft:2}); addSt(def,{type:'fear',turnsLeft:1}); def.tempBuffs.speed=(def.tempBuffs.speed||0)-20; log(`  → BOUND+FEAR on ${def.name}`); break;
+    case 'bound_curse':addSt(def,{type:'bound',turnsLeft:2}); addSt(def,{type:'cursed',turnsLeft:1}); def.tempBuffs.speed=(def.tempBuffs.speed||0)-20; log(`  → BOUND+CURSED on ${def.name}`); break;
+    case 'fear_curse': addSt(def,{type:'fear',turnsLeft:1}); addSt(def,{type:'cursed',turnsLeft:1}); log(`  → FEAR+CURSED on ${def.name}`); break;
+    case 'burn_bound': addSt(def,{type:'burn',turnsLeft:2,value:8}); addSt(def,{type:'bound',turnsLeft:2}); def.tempBuffs.speed=(def.tempBuffs.speed||0)-20; log(`  → BURN+BOUND on ${def.name}`); break;
+    case 'feast':      if (def.currentHp/def.maxHp < 0.3) { att.currentHp=Math.min(att.maxHp,att.currentHp+50); log(`  → Carrion Feast +50 HP`, 'heal'); } break;
+    case 'covenant':   att.currentHp=Math.max(1,att.currentHp-50); def.currentHp=Math.max(0,def.currentHp-100); log(`  → Dark Covenant: −50 self, −100 Sihr`, 'dmg'); break;
+  }
+}
+
+function tickDots(s, log) {
+  const rm = [];
+  (s.statusEffects || []).forEach(e => {
+    if (e.type === 'burn')   { s.currentHp=Math.max(0,s.currentHp-e.value); log(`  🔥 ${s.name} burns ${e.value}HP`, 'dmg'); }
+    if (e.type === 'hunger') { s.currentHp=Math.max(0,s.currentHp-e.value); log(`  💀 ${s.name} hungers ${e.value}HP`, 'dmg'); }
+    if (e.turnsLeft > 0) { e.turnsLeft--; if (e.turnsLeft === 0) rm.push(e.type); }
+  });
+  s.statusEffects = (s.statusEffects || []).filter(e => !rm.includes(e.type));
+}
+
+function addSt(t, e) { const x=(t.statusEffects||[]).find(s=>s.type===e.type); if(x){x.turnsLeft=e.turnsLeft;return;} t.statusEffects=t.statusEffects||[]; t.statusEffects.push(e); }
+function rmSt(t, type) { t.statusEffects=(t.statusEffects||[]).filter(s=>s.type!==type); }
+function hasSt(t, type) { return (t.statusEffects||[]).some(s=>s.type===type); }
+function eff(s, stat) { return Math.max(0, (s[stat]||0) + ((s.tempBuffs||{})[stat]||0)); }
+
+// ── SWAP OVERLAY ─────────────────────────────────────
+function openSwap() {
+  if (!G || G.gameOver || G.phase !== 'pick') return;
+  // Determine whose swap panel to open
+  const online = MODE === 'host' || MODE === 'join';
+  const pid = online ? myPid : (offlinePickPhase === 'waitP0' ? 0 : 1);
+  if (online && G.picks[myPid] !== null) return; // already picked
+
+  const me = G.players[pid];
+  const c = $('sw-choices'); c.innerHTML = '';
+  me.roster.forEach((s, i) => {
+    if (i === me.activeIdx) return;
+    const dead = s.currentHp <= 0;
+    const el = document.createElement('div');
+    el.className = 'sw-choice' + (dead ? ' dead' : '');
+    el.innerHTML = `<span class="sw-ci">${s.icon}</span><div><div class="sw-cn">${s.name}</div><div class="sw-ch">${s.currentHp}/${s.maxHp} HP · ${dead ? 'FALLEN' : 'READY'}</div></div>`;
+    if (!dead) el.onclick = () => { submitPick({ t: 'SWAP', idx: i }); closeSwap(); };
+    c.appendChild(el);
+  });
+  $('sw-ov').classList.add('open');
+}
+function closeSwap() { $('sw-ov').classList.remove('open'); }
+
+// ── VICTORY ──────────────────────────────────────────
+function showVictory(winnerPid, stats) {
+  const winner = G ? G.players[winnerPid] : { name: 'Player ' + (winnerPid + 1) };
+  const online = (MODE === 'host' || MODE === 'join');
+  const iWon = online ? winnerPid === myPid : null;
+  $('vic-title').textContent = iWon === null ? winner.name.toUpperCase() + ' WINS'
+    : iWon ? 'VICTORY' : 'DEFEAT';
+  $('vic-sub').textContent = iWon === null ? 'The Second Solomon watches.'
+    : iWon ? 'The Second Solomon nods once. Your spirits prevail.'
+            : 'Your spirits fall. The Second Solomon watches.';
+  $('vic-stats').innerHTML = `
+    <div class="vs-s"><span class="vs-sl">WINNER</span><span class="vs-sv" style="font-size:.78rem">${winner.name}</span></div>
+    <div class="vs-s"><span class="vs-sl">TOTAL ROUNDS</span><span class="vs-sv">${G ? G.turnNum : '—'}</span></div>
+    <div class="vs-s"><span class="vs-sl">P1 BLOOD SPENT</span><span class="vs-sv">${stats.blood[0]}%</span></div>
+    <div class="vs-s"><span class="vs-sl">P2 BLOOD SPENT</span><span class="vs-sv">${stats.blood[1]}%</span></div>`;
+  showScreen('s-vic');
+}
+
+// ── RNG + FLASH ──────────────────────────────────────
+function showRNG(val, lbl) {
+  return new Promise(res => {
+    const el = $('rng-ov'), n = $('rng-n');
+    $('rng-l').textContent = lbl;
+    el.classList.add('show');
+    let c = 0;
+    const iv = setInterval(() => {
+      n.textContent = Math.floor(Math.random() * 10) + '%';
+      if (++c > 8) {
+        clearInterval(iv);
+        n.textContent = val + '%';
+        setTimeout(() => { el.classList.remove('show'); res(); }, 340);
+      }
+    }, 55);
+  });
+}
+
+function flashDmg(txt, pid) {
+  const el = document.createElement('div');
+  el.className = 'd-flash'; el.textContent = txt;
+  el.style.left = pid === 0 ? '12%' : '62%';
+  el.style.top = '36%';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1100);
+}
+
+// ── UTILS ────────────────────────────────────────────
+function $(id) { return document.getElementById(id); }
+function rng(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+function setSt(msg, cls = '') { const el = $('lby-st'); el.textContent = msg; el.className = 'st-bar ' + cls; }
+function setHostSt(msg) { $('host-st').textContent = msg; }
+function mkId() { const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<6;i++) s+=c[Math.floor(Math.random()*c.length)]; return s; }
+function addLog(msg, cls = '') {
+  const log = $('b-log'); if (!log) return;
+  const el = document.createElement('div');
+  el.className = 'le' + (cls ? ' ' + cls : '');
+  el.textContent = msg;
+  log.appendChild(el);
+  log.scrollTop = log.scrollHeight;
+}
+
+// ── PLAYER NAME ─────────────────────────────────────
+let playerName = '';
+let nameLocked = false;
+
+function getPlayerName() {
+  const inp = $('player-name-input');
+  const val = inp ? inp.value.trim() : '';
+  return val || 'Sahir';
+}
+
+function confirmName() {
+  const inp = $('player-name-input');
+  const raw = inp ? inp.value.trim() : '';
+  playerName = raw || 'Sahir';
+  lockName();
+  const hint = $('name-hint');
+  if (hint) hint.textContent = '✓ Welcome, ' + playerName + '. Choose your path.';
+}
+
+function lockName() {
+  nameLocked = true;
+  const inp = $('player-name-input');
+  const btn = $('name-confirm-btn');
+  if (inp) {
+    playerName = inp.value.trim() || 'Sahir';
+    inp.value = playerName;
+    inp.disabled = true;
+    inp.style.opacity = '0.5';
+  }
+  if (btn) {
+    btn.textContent = '✓ ' + playerName;
+    btn.disabled = true;
+    btn.style.opacity = '0.5';
+  }
+}
+
+// (name capture integrated directly into lobby functions)
+
+// ── ACTION CARD (big mid-screen move display) ────────
+function showActionCard(spirit, mv, affLabel, costPct, resultTxt, resultCls) {
+  const c = $('action-card');
+  $('ac-icon').textContent = spirit.icon;
+  $('ac-spirit-name').textContent = spirit.name;
+  $('ac-move-name').textContent = mv.name;
+  $('ac-move-type').textContent = mv.cat.charAt(0).toUpperCase() + mv.cat.slice(1) + '  ·  ' + affLabel;
+  $('ac-move-desc').textContent = mv.desc;
+  $('ac-cost').textContent = '🩸 ' + costPct + '% Blood spent';
+  const r = $('ac-result');
+  r.textContent = resultTxt;
+  r.className = 'ac-result' + (resultCls ? ' ' + resultCls : '');
+  c.classList.add('show');
+}
+function hideActionCard() { $('action-card').classList.remove('show'); }
+
+// Send action card state to joiner (host only) + show locally
+function broadcastCard(spirit, mv, affLabel, cost, result, resultCls) {
+  showActionCard(spirit, mv, affLabel, cost, result, resultCls);
+  if (MODE === 'host') {
+    send({ t: 'CARD_SHOW', spirit: { icon: spirit.icon, name: spirit.name, type: spirit.type },
+      mv: { name: mv.name, cat: mv.cat, desc: mv.desc, pwr: mv.pwr, cmin: mv.cmin, cmax: mv.cmax, sihrType: mv.sihrType || null },
+      affLabel, cost, result, resultCls });
+  }
+}
+function broadcastHideCard() {
+  hideActionCard();
+  if (MODE === 'host') send({ t: 'CARD_HIDE' });
+}
+
+// ── RESOLVE BANNER ────────────────────────────────────
+function showResolveBanner(msg) {
+  const b = $('resolve-banner');
+  b.textContent = msg;
+  b.classList.add('show');
+  setTimeout(() => b.classList.remove('show'), 3000);
+}
+
+// (resolve banner integrated into resolveRound directly)
+
+// ── MUSIC ─────────────────────────────────────────────
+// Procedurally generated mystical Arabic-inspired drone + melody
+// using Web Audio API — zero copyright, generated in real time
+let audioCtx = null;
+let musicNodes = [];
+let musicOn = false;
+
+const MAQAM_RAST = [261.63, 293.66, 311.13, 349.23, 392.00, 440.00, 466.16, 523.25]; // C Rast scale
+const DRONE_FREQ = 130.81; // C2 drone
+
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+
+function startMusic() {
+  initAudio();
+  stopMusicNodes();
+  musicOn = true;
+  $('music-btn').textContent = '♪ MUSIC ON';
+
+  // Master gain
+  const master = audioCtx.createGain();
+  master.gain.setValueAtTime(0.18, audioCtx.currentTime);
+  master.connect(audioCtx.destination);
+  musicNodes.push(master);
+
+  // ── Tambura drone (two slightly detuned oscillators for chorus) ──
+  [DRONE_FREQ, DRONE_FREQ * 2, DRONE_FREQ * 3].forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq + (i * 0.3), audioCtx.currentTime);
+    g.gain.setValueAtTime(i === 0 ? 0.4 : 0.15, audioCtx.currentTime);
+    // Slow filter sweep for warmth
+    const filt = audioCtx.createBiquadFilter();
+    filt.type = 'lowpass';
+    filt.frequency.setValueAtTime(400, audioCtx.currentTime);
+    filt.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + 8);
+    filt.frequency.linearRampToValueAtTime(400, audioCtx.currentTime + 16);
+    osc.connect(filt); filt.connect(g); g.connect(master);
+    osc.start();
+    musicNodes.push(osc, g, filt);
+  });
+
+  // ── Ney-like melody (sine + some harmonics, slow phrases) ──
+  scheduleMelody(master);
+
+  // ── Slow beat (darbuka feel) ──
+  scheduleBeat(master);
+}
+
+function scheduleMelody(dest) {
+  let t = audioCtx.currentTime + 2;
+  const phrase = [0, 2, 3, 5, 4, 3, 2, 0, 1, 3, 5, 7, 5, 3, 1, 0];
+  const durations = [0.6, 0.5, 0.8, 0.5, 0.4, 0.6, 0.5, 1.2, 0.5, 0.6, 0.8, 0.5, 0.6, 0.5, 0.8, 1.6];
+
+  function scheduleNext(idx) {
+    if (!musicOn) return;
+    const note = MAQAM_RAST[phrase[idx % phrase.length]];
+    const dur = durations[idx % durations.length];
+    const osc = audioCtx.createOscillator();
+    const env = audioCtx.createGain();
+    const filt = audioCtx.createBiquadFilter();
+    filt.type = 'bandpass';
+    filt.frequency.setValueAtTime(note * 2, t);
+    filt.Q.setValueAtTime(3, t);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(note * 2, t); // up an octave for ney range
+    // Add slight vibrato
+    const vibLFO = audioCtx.createOscillator();
+    const vibG = audioCtx.createGain();
+    vibLFO.frequency.setValueAtTime(5.5, t);
+    vibG.gain.setValueAtTime(3, t);
+    vibLFO.connect(vibG);
+    vibG.connect(osc.frequency);
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(0.22, t + 0.08);
+    env.gain.setValueAtTime(0.18, t + dur * 0.7);
+    env.gain.linearRampToValueAtTime(0, t + dur);
+    osc.connect(filt); filt.connect(env); env.connect(dest);
+    vibLFO.start(t); osc.start(t);
+    vibLFO.stop(t + dur); osc.stop(t + dur);
+    t += dur + 0.05;
+    // Add phrase gap every full phrase
+    if ((idx + 1) % phrase.length === 0) t += 1.2;
+    const nextT = (t - audioCtx.currentTime) * 1000 - 200;
+    setTimeout(() => scheduleNext(idx + 1), Math.max(0, nextT));
+  }
+  scheduleNext(0);
+}
+
+function scheduleBeat(dest) {
+  const bpm = 76;
+  const beat = 60 / bpm;
+
+  function tick(n) {
+    if (!musicOn) return;
+    const t = audioCtx.currentTime + 0.01;
+    // Doum on beat 1 and 4 of a 4-beat cycle
+    const isDoum = (n % 4 === 0) || (n % 4 === 3);
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.25, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    const freq = isDoum ? 80 : 220;
+    const decay = isDoum ? 0.22 : 0.10;
+    for (let i = 0; i < data.length; i++) {
+      data[i] = Math.sin(2 * Math.PI * freq * i / audioCtx.sampleRate)
+              * Math.exp(-i / (audioCtx.sampleRate * decay))
+              * (isDoum ? 0.6 : 0.3);
+    }
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(isDoum ? 0.5 : 0.25, t);
+    src.connect(g); g.connect(dest);
+    src.start(t);
+    setTimeout(() => tick(n + 1), beat * 1000);
+  }
+  tick(0);
+}
+
+function stopMusicNodes() {
+  musicNodes.forEach(n => { try { n.stop ? n.stop() : n.disconnect(); } catch(e){} });
+  musicNodes = [];
+}
+
+function stopMusic() {
+  musicOn = false;
+  stopMusicNodes();
+  $('music-btn').textContent = '♪ MUSIC OFF';
+}
+
+function toggleMusic() {
+  if (musicOn) stopMusic();
+  else startMusic();
+}
+
+// ── ABOUT PANEL ───────────────────────────────────────
+function openAbout() {
+  buildAboutRoster();
+  $('about-ov').classList.add('open');
+}
+function closeAbout() {
+  $('about-ov').classList.remove('open');
+}
+
+function buildAboutRoster() {
+  const container = $('about-roster');
+  if (container.innerHTML) return; // already built
+  ROSTER.forEach(j => {
+    const div = document.createElement('div');
+    div.className = 'about-spirit';
+    const movesHtml = j.moves.map(mv => {
+      const affFull = mv.aff.length === 0
+        ? ('Sihr · ' + (mv.sihrType || 'Metaphysical'))
+        : mv.aff.map(a => a === 'E' ? affElementFromType(j.type) : 'Physical').join(' · ');
+      const dmgNote = mv.pwr > 0 ? `PWR ${mv.pwr}` : '(No direct damage)';
+      return `<div class="about-move ${mv.cat}">
+        <div class="about-move-name">${mv.name}</div>
+        <div class="about-move-aff">${mv.cat.charAt(0).toUpperCase()+mv.cat.slice(1)} · ${affFull}</div>
+        <div class="about-move-desc">${mv.desc}</div>
+        <div class="about-move-meta">
+          <span class="cost">🩸 ${mv.cmin}–${mv.cmax}%</span>
+          <span class="dmg">${dmgNote}</span>
+        </div>
+      </div>`;
+    }).join('');
+    div.innerHTML = `
+      <div class="about-spirit-hdr">
+        <div class="about-spirit-icon">${j.icon}</div>
+        <div>
+          <div class="about-spirit-name">${j.name}</div>
+          <div class="about-spirit-type">${j.type}</div>
+        </div>
+      </div>
+      <div class="about-spirit-stats">
+        <div class="about-stat">HP <span>${j.hp}</span></div>
+        <div class="about-stat">ATK_E <span>${j.atk_e}</span></div>
+        <div class="about-stat">DEF_E <span>${j.def_e}</span></div>
+        <div class="about-stat">ATK_P <span>${j.atk_p}</span></div>
+        <div class="about-stat">DEF_P <span>${j.def_p}</span></div>
+        <div class="about-stat">SIHR_A <span>${j.sihr_atk}</span></div>
+        <div class="about-stat">SIHR_D <span>${j.sihr_def}</span></div>
+        <div class="about-stat">SPEED <span>${j.speed}</span></div>
+      </div>
+      <div class="about-moves-grid">${movesHtml}</div>`;
+    container.appendChild(div);
+  });
+}
+
+function affElementFromType(typeStr) {
+  const t = (typeStr || '').toLowerCase();
+  if (t.includes('smokeless fire') || t.includes('fire')) return 'Smokeless Fire';
+  if (t.includes('fresh water') || t.includes('water')) return 'Fresh Water';
+  if (t.includes('wind')) return 'Wind';
+  if (t.includes('earth') || t.includes('iron')) return 'Earth';
+  return 'Elemental';
+}
+
+// (locked-in highlight integrated into submitPick directly)
+</script>
+<!-- ══════════ ABOUT OVERLAY ══════════ -->
+<div class="about-ov" id="about-ov">
+  <button class="about-close" onclick="closeAbout()">✕ CLOSE</button>
+  <div class="about-inner">
+    <div class="about-title">RUHANIYAT</div>
+    <div class="about-ar">روحانيات · Matters of the Spirit</div>
+
+    <div class="about-section">
+      <div class="about-section-title">COMBAT SYSTEM</div>
+      <div style="font-size:.88rem;color:var(--sand-d);line-height:1.7;max-width:680px">
+        Both Sahirs choose their move <em>simultaneously</em> — neither sees the other's choice until resolution.
+        The faster spirit (by <strong style="color:var(--gold)">Speed</strong>) always strikes first.
+        Every command costs Blood from your <strong style="color:var(--blood-b)">Blood Bar</strong>.
+        If your Blood Bar hits 0%, you collapse — instant defeat. Your spirits take HP damage; you never do.
+        <br><br>
+        <strong style="color:var(--gold)">Tri-Check Damage Formula (GDD §06):</strong><br>
+        Elemental: ATK_E − DEF_E + (power × 0.35) &nbsp;·&nbsp;
+        Physical: ATK_P − DEF_P + (power × 0.35)<br>
+        Dual: (ATK_E×0.5 + ATK_P×0.5) − (DEF_E×0.5 + DEF_P×0.5) + (power × 0.3)<br>
+        Sihr: SIHR_ATK − SIHR_DEF + (power × 0.4) &nbsp;·&nbsp; Min damage: 5
+      </div>
+    </div>
+
+    <div class="about-section">
+      <div class="about-section-title">STATS · ALL 8</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;font-size:.78rem;color:var(--sand-d)">
+        <div><strong style="color:var(--gold)">HP</strong> — Spirit life force. Hits 0 = fallen.</div>
+        <div><strong style="color:var(--gold)">ATK_E</strong> — Elemental attack (Fire, Water, Wind, Earth).</div>
+        <div><strong style="color:var(--gold)">DEF_E</strong> — Elemental defense.</div>
+        <div><strong style="color:var(--gold)">ATK_P</strong> — Physical attack (Hands, Swords).</div>
+        <div><strong style="color:var(--gold)">DEF_P</strong> — Physical defense.</div>
+        <div><strong style="color:var(--gold)">SIHR_A</strong> — Potency of Time, Hunger, Memory, Fear.</div>
+        <div><strong style="color:var(--gold)">SIHR_D</strong> — Mental fortitude against Sihr.</div>
+        <div><strong style="color:var(--gold)">SPEED</strong> — Turn order. Higher acts first.</div>
+      </div>
+    </div>
+
+    <div class="about-section">
+      <div class="about-section-title">STATUS EFFECTS</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;font-size:.78rem;color:var(--sand-d)">
+        <div><span style="color:var(--blood-b)">BURN</span> — 8 HP damage per round × 3 rounds.</div>
+        <div><span style="color:#2dd4bf">BOUND</span> — Speed −20 for 2 rounds.</div>
+        <div><span style="color:#7c3aed">FEAR</span> — 25% chance to miss on next action.</div>
+        <div><span style="color:#d97706">CURSED</span> — Next Blood cost +2%.</div>
+        <div><span style="color:#f97316">HUNGER</span> — 15 HP drain per round × 2 rounds.</div>
+        <div><span style="color:#38bdf8">COLD STATE</span> — Next elemental move amplified.</div>
+        <div><span style="color:#a3e635">ABSORB</span> — Cancels the next incoming hit entirely.</div>
+      </div>
+    </div>
+
+    <div class="about-section">
+      <div class="about-section-title">SPIRIT TYPINGS — ALL 10</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px">
+
+        <div style="border:1px solid rgba(201,168,76,.12);background:rgba(30,24,16,.5);padding:12px">
+          <div style="font-family:'Cinzel',serif;font-size:.72rem;color:#f97316;margin-bottom:5px">🔥 Smokeless Fire</div>
+          <div style="font-size:.8rem;color:var(--sand-d);line-height:1.5">The Qur'anic substance of Jinn. Volcanic, heatburn, searing flame. The oldest and most primal elemental force in the spirit world. Uses ATK_E vs DEF_E.</div>
+        </div>
+
+        <div style="border:1px solid rgba(201,168,76,.12);background:rgba(30,24,16,.5);padding:12px">
+          <div style="font-family:'Cinzel',serif;font-size:.72rem;color:#38bdf8;margin-bottom:5px">🌊 Fresh Water</div>
+          <div style="font-size:.8rem;color:var(--sand-d);line-height:1.5">Complex temperature-state logic. Cold Water beats Hot Water beats Freezing Water. State determines damage bonus. Deep, patient, devastating at full power. Uses ATK_E vs DEF_E.</div>
+        </div>
+
+        <div style="border:1px solid rgba(201,168,76,.12);background:rgba(30,24,16,.5);padding:12px">
+          <div style="font-family:'Cinzel',serif;font-size:.72rem;color:#a3e635;margin-bottom:5px">🌪 Wind</div>
+          <div style="font-size:.8rem;color:var(--sand-d);line-height:1.5">Hurricane, tornado, levitation, flight. The fastest of the elemental affinities — Wind spirits almost always act first. The Samum is a scorching desert wind. Uses ATK_E vs DEF_E.</div>
+        </div>
+
+        <div style="border:1px solid rgba(201,168,76,.12);background:rgba(30,24,16,.5);padding:12px">
+          <div style="font-family:'Cinzel',serif;font-size:.72rem;color:#d97706;margin-bottom:5px">🪨 Earth</div>
+          <div style="font-size:.8rem;color:var(--sand-d);line-height:1.5">All minerals — Rock, Stone, Iron, Gold, Diamond, Ruby, Sapphire. Earth spirits are tanks. Slow, high DEF_P and DEF_E, devastating physical power. Uses ATK_E and/or ATK_P.</div>
+        </div>
+
+        <div style="border:1px solid rgba(201,168,76,.12);background:rgba(30,24,16,.5);padding:12px">
+          <div style="font-family:'Cinzel',serif;font-size:.72rem;color:var(--sand);margin-bottom:5px">⚔ Physical · Hands</div>
+          <div style="font-size:.8rem;color:var(--sand-d);line-height:1.5">Grapple and strike — raw martial brutality. The Ghoul's Bone Break is pure hands. Ignores elemental defenses entirely. Uses ATK_P vs DEF_P.</div>
+        </div>
+
+        <div style="border:1px solid rgba(201,168,76,.12);background:rgba(30,24,16,.5);padding:12px">
+          <div style="font-family:'Cinzel',serif;font-size:.72rem;color:var(--sand);margin-bottom:5px">⚔ Physical · Swords</div>
+          <div style="font-size:.8rem;color:var(--sand-d);line-height:1.5">Precision and reach — blade spirits cut through defenses. Often paired with elemental affinities for dual-type strikes. Uses ATK_P vs DEF_P.</div>
+        </div>
+
+        <div style="border:1px solid rgba(201,168,76,.12);background:rgba(30,24,16,.5);padding:12px">
+          <div style="font-family:'Cinzel',serif;font-size:.72rem;color:#7c3aed;margin-bottom:5px">👁 Sihr · Fear</div>
+          <div style="font-size:.8rem;color:var(--sand-d);line-height:1.5">Psychological suppression. Targets the enemy's mind, not body. A FEAR attack causes the enemy spirit to miss their next action with 25% chance. Uses SIHR_ATK vs SIHR_DEF.</div>
+        </div>
+
+        <div style="border:1px solid rgba(201,168,76,.12);background:rgba(30,24,16,.5);padding:12px">
+          <div style="font-family:'Cinzel',serif;font-size:.72rem;color:#a78bfa;margin-bottom:5px">🧠 Sihr · Memory</div>
+          <div style="font-size:.8rem;color:var(--sand-d);line-height:1.5">Erasure and corruption of the spirit's identity. Memory attacks can disable stats or drain power over time. The most insidious Sihr type. Uses SIHR_ATK vs SIHR_DEF.</div>
+        </div>
+
+        <div style="border:1px solid rgba(201,168,76,.12);background:rgba(30,24,16,.5);padding:12px">
+          <div style="font-family:'Cinzel',serif;font-size:.72rem;color:#f97316;margin-bottom:5px">💀 Sihr · Hunger</div>
+          <div style="font-size:.8rem;color:var(--sand-d);line-height:1.5">Existential drain. The spirit starves — losing HP every round regardless of other combat. Hunger stacks with Burn for devastating DoT combinations. Uses SIHR_ATK vs SIHR_DEF.</div>
+        </div>
+
+        <div style="border:1px solid rgba(201,168,76,.12);background:rgba(30,24,16,.5);padding:12px">
+          <div style="font-family:'Cinzel',serif;font-size:.72rem;color:#38bdf8;margin-bottom:5px">⏳ Sihr · Time</div>
+          <div style="font-size:.8rem;color:var(--sand-d);line-height:1.5">Temporal disruption — unraveling a spirit's place in the flow of moments. Time attacks reduce Speed or cause an opponent to act out of order. The rarest Sihr. Uses SIHR_ATK vs SIHR_DEF.</div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="about-section">
+      <div class="about-section-title">SPIRIT ROSTER — ERA I · PRE-ISLAMIC ARABIA</div>
+      <div id="about-roster"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Big action announcement card -->
+<div class="action-card" id="action-card">
+  <span class="ac-spirit-icon" id="ac-icon">🔥</span>
+  <div class="ac-spirit-name" id="ac-spirit-name">—</div>
+  <div class="ac-divider"></div>
+  <div class="ac-move-name" id="ac-move-name">—</div>
+  <div class="ac-move-type" id="ac-move-type">—</div>
+  <div class="ac-move-desc" id="ac-move-desc">—</div>
+  <div class="ac-cost" id="ac-cost">—</div>
+  <div class="ac-result" id="ac-result"></div>
+</div>
+
+<!-- Music button -->
+<button class="music-btn" id="music-btn" onclick="toggleMusic()">♪ MUSIC OFF</button>
+<!-- About button -->
+<button class="about-btn" onclick="openAbout()">📖 CODEX</button>
+<!-- Resolve banner -->
+<div class="resolve-banner" id="resolve-banner">BOTH MOVES LOCKED — RESOLVING BY SPEED</div>
+
+<!-- Background music using Web Audio API tone generation (no copyright) -->
+<audio id="bg-music" loop preload="none"></audio>
+
+</body>
+</html>
